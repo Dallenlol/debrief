@@ -11,9 +11,15 @@ Run the `.exe` (per-user install, no admin needed). Windows SmartScreen may warn
 
 ## macOS
 
-Download the `.dmg` for **Apple Silicon** (M1 and later, uses Metal) or **Intel**. Drag Debrief to Applications.
+The easy way, in Terminal:
 
-The build is not notarized yet: on first launch right-click the app > Open, or run `xattr -dr com.apple.quarantine /Applications/Debrief.app`.
+```bash
+curl -fsSL https://raw.githubusercontent.com/Dallenlol/debrief/main/install-mac.sh | bash
+```
+
+It picks the build for your Mac (**Apple Silicon**, uses Metal, or **Intel**), checks the download against the release's SHA-256 list, installs Debrief in Applications (or `~/Applications` if you can't write there) and opens it. Run it again any time to update; Debrief also updates itself from inside the app.
+
+By hand: download the `.dmg` from [Releases](https://github.com/Dallenlol/debrief/releases/latest) and drag Debrief to Applications. The build is not notarized yet, so macOS blocks the first launch. Open **System Settings > Privacy & Security**, scroll down and click **Open Anyway** next to the Debrief message (on macOS 14 and older, right-click the app > Open works too), or run `xattr -dr com.apple.quarantine /Applications/Debrief.app`.
 
 Permissions Debrief asks for, and why:
 

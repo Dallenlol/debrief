@@ -60,19 +60,7 @@ jobs:
       - name: Check the app links no Homebrew libraries
         # Issue #4: a dylib linked against /opt/homebrew OpenSSL crashed 0.6.0 at launch on Macs without it.
         if: runner.os == 'macOS'
-        shell: bash
-        run: |
-          shopt -s nullglob
-          apps=(target/release/bundle/macos/*.app target/*/release/bundle/macos/*.app)
-          [ ${#apps[@]} -gt 0 ] || { echo "::error::no .app bundle found"; exit 1; }
-          bad=0
-          while IFS= read -r -d '' f; do
-            file "$f" | grep -q 'Mach-O' || continue
-            if otool -L "$f" | tail -n +2 | grep -E '/opt/homebrew|/usr/local'; then
-              echo "::error::$f links a library outside the app and macOS"; bad=1
-            fi
-          done < <(find "${apps[@]}" -type f -print0)
-          exit $bad
+        run: bash scripts/check-mac-bundle.sh
       - name: Check the bundled ffmpeg has the hardware encoder
         run: |
           # The sidecar prepare-bundle downloaded is the one Tauri copies into the app.

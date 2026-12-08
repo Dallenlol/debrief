@@ -7,9 +7,12 @@
 [![MIT License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Windows and macOS](https://img.shields.io/badge/platform-Windows%20%7C%20macOS-lightgrey)
 ![Built with Rust and Tauri](https://img.shields.io/badge/built%20with-Rust%20%2B%20Tauri-orange)
+[![Latest release](https://img.shields.io/github/v/release/Dallenlol/debrief?label=release)](https://github.com/Dallenlol/debrief/releases/latest)
 [![GitHub stars](https://img.shields.io/github/stars/Dallenlol/debrief?style=social)](https://github.com/Dallenlol/debrief/stargazers)
 
 **[Website](https://dallenlol.github.io/debrief/) · [Download for Windows and macOS](https://github.com/Dallenlol/debrief/releases/latest) · [Compare with Fathom, Otter and Fireflies](https://dallenlol.github.io/debrief/compare/) · [FAQ](https://dallenlol.github.io/debrief/faq/)**
+
+**Install on a Mac:** `curl -fsSL https://raw.githubusercontent.com/Dallenlol/debrief/main/install-mac.sh | bash` · **Windows:** [download the installer](https://github.com/Dallenlol/debrief/releases/latest) · [more options](#install)
 
 Debrief is a desktop app for Windows and macOS. It notices when you're in a call and offers a **Record** button. It never records on its own, and no bot joins your meeting. It captures your mic plus the meeting app's audio (and the screen if you want), transcribes with [Whisper](https://github.com/ggerganov/whisper.cpp), works out who said what, and writes the summary with a local language model ([llama.cpp](https://github.com/ggerganov/llama.cpp)) or your own Claude, OpenAI or OpenRouter key. No account, no subscription, and nothing uploaded unless you add a cloud AI key.
 

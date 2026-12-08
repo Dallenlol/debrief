@@ -72,11 +72,11 @@ export function Popup() {
   if (!det) return <div className="h-full" />;
 
   return (
-    <div role="dialog" aria-label={`${det.label} detected. Record?`} className="flex h-full flex-col rounded-xl border border-line bg-canvas p-4 shadow-float" data-tauri-drag-region>
+    <div role="dialog" aria-label={`${det.label} detected. Record?`} className="flex h-full flex-col rounded-[22px] border border-line bg-canvas p-4 shadow-float" data-tauri-drag-region>
       <div className="flex items-start justify-between gap-3" data-tauri-drag-region>
         <div className="min-w-0" data-tauri-drag-region>
           <div className="flex items-center gap-2 text-[14px] font-semibold text-ink">
-            <span className={`h-2 w-2 rounded-full ${manual ? "bg-ember" : "bg-moss"}`} />
+            <span className="rec-dot h-2 w-2 rounded-full bg-ember" />
             {manual ? det.label : `${det.label} detected`}
           </div>
           {det.event && <div className="mt-0.5 truncate text-[12px] font-medium text-ink-2" title="From your calendar">{det.event}</div>}
@@ -99,7 +99,7 @@ export function Popup() {
             aria-label="Screen to record"
             value={target ? keyOf(target) : ""}
             onChange={(e) => setTarget(sources.find((s) => keyOf(s.target) === e.target.value)?.target ?? null)}
-            className="focus-ring h-6 min-w-0 flex-1 truncate rounded border border-line-2 bg-canvas px-1.5 text-[11px] text-ink"
+            className="focus-ring h-7 min-w-0 flex-1 truncate rounded-full border border-line-2 bg-canvas-2 px-2.5 text-[11px] text-ink"
           >
             {sources.map((s) => (
               <option key={keyOf(s.target)} value={keyOf(s.target)}>{s.target.kind === "monitor" ? "Display: " : "Window: "}{s.label}</option>
@@ -122,7 +122,7 @@ export function Popup() {
           <Circle size={12} fill="currentColor" /> Record
         </Button>
         <Button variant="ghost" size="md" onClick={() => void cmd.dismissDetection(det.app, "now")}>
-          {manual ? "Cancel" : <>Not now <span className="ml-1 font-mono text-[11px] text-ink-3">{left}</span></>}
+          {manual ? "Cancel" : <>Not now <span className="ml-1 text-[11px] tabular-nums text-ink-3">{left}</span></>}
         </Button>
         {!manual && (
           <Button variant="ghost" size="md" onClick={() => void cmd.dismissDetection(det.app, "never")} title="Stop asking for this app">

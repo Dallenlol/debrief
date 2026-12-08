@@ -46,28 +46,28 @@ export function RecordBar() {
   };
 
   return (
-    <div className="flex h-full items-center gap-3 rounded-xl border border-line bg-canvas/95 px-3 shadow-float backdrop-blur" data-tauri-drag-region>
+    <div className="grad-ember flex h-full items-center gap-3 rounded-full pr-2 pl-4" data-tauri-drag-region>
       <div className="flex w-[84px] shrink-0 items-center gap-2" data-tauri-drag-region>
-        <span className={cn("h-2.5 w-2.5 rounded-full", paused ? "bg-amber" : "rec-dot bg-ember")} />
-        <span className="font-mono text-[13px] font-medium tabular-nums">{fmtDuration(rec.elapsed_ms)}</span>
+        <span className={cn("h-2.5 w-2.5 rounded-full", paused ? "bg-white/50" : "rec-dot bg-white")} />
+        <span className="numeral text-[17px]">{fmtDuration(rec.elapsed_ms)}</span>
       </div>
       <div className="flex w-[70px] shrink-0 flex-col gap-1">
-        <Meter db={levels.mic_db} />
-        <Meter db={levels.sys_db} />
+        <Meter db={levels.mic_db} onGradient />
+        <Meter db={levels.sys_db} onGradient />
       </div>
-      <div className="min-w-0 flex-1 text-[12px] leading-4 text-ink-2" data-tauri-drag-region>
+      <div className="min-w-0 flex-1 text-[12px] leading-4 text-white/80" data-tauri-drag-region>
         {captions.length === 0 ? (
-          <span className="text-ink-3">{paused ? "Paused" : "Listening..."}</span>
+          <span className="text-white/65">{paused ? "Paused" : "Listening..."}</span>
         ) : (
           captions.map((c, i) => (
-            <div key={`${c.start_ms}-${i}`} aria-live={i === captions.length - 1 ? "polite" : undefined} className={cn("truncate", i === captions.length - 1 ? "text-ink" : "text-ink-3")}>
+            <div key={`${c.start_ms}-${i}`} aria-live={i === captions.length - 1 ? "polite" : undefined} className={cn("truncate", i === captions.length - 1 ? "text-white" : "text-white/60")}>
               {c.text}
             </div>
           ))
         )}
       </div>
       <div className="flex shrink-0 items-center gap-1">
-        <IconBtn title="Mark highlight" onClick={() => void mark()} className={marked ? "text-amber" : ""}>
+        <IconBtn title="Mark highlight" onClick={() => void mark()} className={marked ? "bg-white/30" : ""}>
           <Bookmark size={15} fill={marked ? "currentColor" : "none"} />
         </IconBtn>
         <IconBtn title={paused ? "Resume" : "Pause"} onClick={() => void (paused ? cmd.resumeRecording() : cmd.pauseRecording())}>
@@ -75,9 +75,9 @@ export function RecordBar() {
         </IconBtn>
         <button
           onClick={() => void cmd.stopRecording()}
-          className="focus-ring ml-1 inline-flex h-8 items-center gap-1.5 rounded-md bg-ember px-3 text-[12px] font-semibold text-on-ember hover:bg-ember-2"
+          className="focus-ring ml-1 inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-[12px] font-semibold text-black hover:bg-white/90"
         >
-          <Square size={11} fill="currentColor" /> Stop
+          <Square size={10} fill="currentColor" className="text-ember" /> Stop
         </button>
       </div>
     </div>
@@ -86,7 +86,7 @@ export function RecordBar() {
 
 function IconBtn({ children, className, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button className={cn("focus-ring grid h-8 w-8 place-items-center rounded-md text-ink-2 hover:bg-canvas-3 hover:text-ink", className)} {...props}>
+    <button className={cn("focus-ring glass grid h-9 w-9 place-items-center rounded-full text-white hover:bg-white/25", className)} {...props}>
       {children}
     </button>
   );

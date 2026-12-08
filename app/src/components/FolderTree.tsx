@@ -64,16 +64,16 @@ export function FolderTree({ folders, tags, selection, onSelect, onChange, onDro
 
   const row = (active: boolean, key: string) =>
     cn(
-      "focus-ring group flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] transition-colors",
-      active ? "bg-canvas text-ink shadow-card" : "text-ink-2 hover:bg-canvas-3 hover:text-ink",
-      dragOver === key && "ring-2 ring-ember/50",
+      "focus-ring group flex h-9 w-full items-center gap-2.5 rounded-full px-3 text-left text-[13px] font-medium transition-colors",
+      active ? "bg-ink text-canvas [&_svg]:text-canvas/70 [&_.count]:text-canvas/60" : "text-ink-2 hover:bg-canvas-2 hover:text-ink",
+      dragOver === key && "ring-2 ring-ember",
     );
 
   const renderFolder = (f: Folder, depth: number) => {
     const active = selection.kind === "folder" && selection.id === f.id;
     return (
       <div key={f.id}>
-        <div className={row(active, f.id)} style={{ paddingLeft: 8 + depth * 14 }} {...dropProps(f.id, f.id)}>
+        <div className={row(active, f.id)} style={{ paddingLeft: 12 + depth * 14 }} {...dropProps(f.id, f.id)}>
           {editing === f.id ? (
             <form
               className="flex-1"
@@ -88,7 +88,7 @@ export function FolderTree({ folders, tags, selection, onSelect, onChange, onDro
             <button className="flex min-w-0 flex-1 items-center gap-2" onClick={() => onSelect({ kind: "folder", id: f.id })}>
               <FolderOpen size={14} className="shrink-0 text-ink-3" />
               <span className="truncate">{f.name}</span>
-              <span className="ml-auto text-[11px] text-ink-3">{f.meeting_count || ""}</span>
+              <span className="count ml-auto text-[11px] tabular-nums text-ink-3">{f.meeting_count || ""}</span>
             </button>
           )}
           <span className="hidden shrink-0 items-center gap-0.5 group-hover:flex">
@@ -106,30 +106,30 @@ export function FolderTree({ folders, tags, selection, onSelect, onChange, onDro
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-0.5">
         <button className={row(selection.kind === "all", "all")} onClick={() => onSelect({ kind: "all" })}>
-          <Layers size={14} className="text-ink-3" /> All meetings
+          <Layers size={15} className="text-ink-3" /> All meetings
         </button>
         <button className={row(selection.kind === "unfiled", "unfiled")} onClick={() => onSelect({ kind: "unfiled" })} {...dropProps(null, "unfiled")}>
-          <Inbox size={14} className="text-ink-3" /> Unfiled
+          <Inbox size={15} className="text-ink-3" /> Unfiled
         </button>
       </div>
       <div>
-        <div className="mb-1 flex items-center justify-between px-2 text-[11px] font-semibold tracking-[0.12em] text-ink-3 uppercase">
+        <div className="mb-1.5 flex items-center justify-between px-3 text-[12px] font-semibold text-ink-3">
           Folders
           <button onClick={() => void addFolder(null)} className="text-ink-3 hover:text-ink" title="New folder"><FolderPlus size={13} /></button>
         </div>
         <div className="flex flex-col gap-0.5">
           {children(null).map((f) => renderFolder(f, 0))}
-          {folders.length === 0 && <div className="px-2 text-[12px] text-ink-3">Drag meetings into folders you create.</div>}
+          {folders.length === 0 && <div className="px-3 text-[12px] text-ink-3">Drag meetings into folders you create.</div>}
         </div>
       </div>
       {tags.length > 0 && (
         <div>
-          <div className="mb-1 px-2 text-[11px] font-semibold tracking-[0.12em] text-ink-3 uppercase">Tags</div>
-          <div className="flex flex-wrap gap-1 px-1">
+          <div className="mb-1.5 px-3 text-[12px] font-semibold text-ink-3">Tags</div>
+          <div className="flex flex-wrap gap-1.5 px-2">
             {tags.map((t) => {
               const active = selection.kind === "tag" && selection.id === t.id;
               return (
-                <button key={t.id} onClick={() => onSelect(active ? { kind: "all" } : { kind: "tag", id: t.id })} className={cn("rounded-full px-2 py-0.5 text-[12px]", active ? "bg-ink text-canvas" : "bg-canvas-3 text-ink-2 hover:text-ink")}>
+                <button key={t.id} onClick={() => onSelect(active ? { kind: "all" } : { kind: "tag", id: t.id })} className={cn("rounded-full px-2.5 py-1 text-[12px]", active ? "bg-ember text-on-ember" : "bg-canvas-2 text-ink-2 hover:text-ink")}>
                   {t.name} <span className="opacity-60">{t.meeting_count}</span>
                 </button>
               );

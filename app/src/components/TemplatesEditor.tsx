@@ -70,7 +70,7 @@ export function TemplatesEditor({ defaultId, onDefaultChange }: { defaultId: str
             className={cn("focus-ring flex items-center justify-between rounded-md px-2.5 py-1.5 text-left text-[13px]", t.id === selected ? "bg-canvas-3 text-ink" : "text-ink-2 hover:bg-canvas-2")}
           >
             <span className="truncate">{t.name}</span>
-            {t.id === defaultId && <span className="ml-2 rounded bg-moss-soft px-1 text-[9px] font-semibold tracking-wide text-moss uppercase">default</span>}
+            {t.id === defaultId && <span className="ml-2 rounded bg-moss-soft px-1.5 text-[10px] font-medium text-moss">default</span>}
           </button>
         ))}
         <Button variant="ghost" size="sm" className="mt-1 justify-start" onClick={() => void create()}>

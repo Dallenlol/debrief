@@ -1,7 +1,8 @@
 import { save } from "@tauri-apps/plugin-dialog";
-import { AlertTriangle, ArrowLeft, Check, Copy, Download, FolderOpen, Mail, Pencil, RefreshCw, Share2, Sparkles, Tag as TagIcon, Trash2, Users, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, Copy, Download, FolderOpen, Mail, Pencil, RefreshCw, Share2, Sparkles, Tag as TagIcon, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { initials } from "@/components/Avatars";
 import { ChatPanel } from "@/components/ChatPanel";
 import { LiveNotes, LiveTranscript, useLiveFeed } from "@/components/LiveView";
 import { Markdown } from "@/components/Markdown";
@@ -13,9 +14,8 @@ import { Badge, Button, Input, Menu, SectionTitle, Spinner } from "@/components/
 import { safeFileName, transcriptMd, transcriptSrt, transcriptTxt } from "@/lib/export";
 import { appLabel, fmtDate, fmtDuration, fmtTime } from "@/lib/format";
 import { cmd, subscribe, type Folder, type MeetingDetail, type ModelRow, type Summary, type Tag, type Template } from "@/lib/ipc";
-import { talkTime } from "@/lib/talktime";
+import { speakerColor, speakerOrder, talkTime } from "@/lib/talktime";
 
-const TALK_COLORS = ["bg-ink", "bg-moss", "bg-amber", "bg-ember", "bg-ink-3", "bg-line-2"];
 
 const STAGE_LABEL: Record<string, string> = {
   mux: "Finalising video",
@@ -108,7 +108,8 @@ export function MeetingPage() {
   }, [id, load]);
 
   useEffect(() => {
-    if (params.get("tab") === "chat") setTab("chat");
+    const want = params.get("tab");
+    if (want === "chat" || want === "summary") setTab(want);
   }, [params]);
 
   // Deep link from search: ?t=<ms>
@@ -190,142 +191,136 @@ export function MeetingPage() {
     }
   };
   const shares = talkTime(detail.segments);
+  const order = speakerOrder(detail.segments);
   const hasText = detail.segments.length > 0;
 
   return (
     <div className="mx-auto max-w-5xl px-8 py-6">
       {share && <ShareDialog meetingId={m.id} title={m.title} durationMs={m.duration_ms} hasVideo={!!detail.media.video} currentMs={currentMs} onClose={() => setShare(false)} />}
-      <Link to="/" className="focus-ring inline-flex items-center gap-1.5 rounded text-[13px] text-ink-3 hover:text-ink">
-        <ArrowLeft size={14} /> Library
-      </Link>
-
-      <header className="mt-3 mb-6 flex items-start justify-between gap-6">
-        <div className="min-w-0 flex-1">
-          {editing ? (
-            <form
-              className="flex items-center gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void saveTitle();
-              }}
-            >
-              <Input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} className="h-10 max-w-lg font-serif text-[22px]" />
-              <Button variant="primary" size="sm" type="submit">
-                <Check size={14} /> Save
-              </Button>
-            </form>
-          ) : (
-            <h1 className="group flex items-center gap-2 font-serif text-[32px] leading-tight tracking-tight">
-              <span className="truncate">{m.title}</span>
-              <button className="focus-ring rounded text-ink-3 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 hover:text-ink" onClick={() => setEditing(true)} title="Rename" aria-label="Rename meeting">
-                <Pencil size={16} />
-              </button>
-            </h1>
-          )}
-          <div className="mt-1 flex flex-wrap items-center gap-3 text-[13px] text-ink-3">
-            <span>{appLabel(m.app)}</span>
-            <span>{fmtDate(m.started_at)} at {fmtTime(m.started_at)}</span>
-            <span className="font-mono">{fmtDuration(m.duration_ms)}</span>
-            <Badge tone={m.status === "ready" ? "moss" : m.status === "failed" ? "ember" : "amber"}>{m.status}</Badge>
-            <label className="inline-flex items-center gap-1">
-              <FolderOpen size={13} />
-              <select
-                value={m.folder_id ?? ""}
-                onChange={(e) => void cmd.moveMeeting(m.id, e.target.value || null).then(load)}
-                className="focus-ring rounded border border-transparent bg-transparent text-[12px] hover:border-line-2"
-              >
-                <option value="">Unfiled</option>
-                {folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-              </select>
-            </label>
+      <header className="grad-ember rise relative mb-6 overflow-hidden rounded-xl p-6">
+        <div className="flex items-center justify-between gap-4">
+          <Link to="/" className="focus-ring glass inline-flex h-9 items-center gap-1.5 rounded-full pr-4 pl-3 text-[13px] font-medium text-white hover:bg-white/25">
+            <ArrowLeft size={15} /> Library
+          </Link>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {flash && <span className="mr-1 text-[12px] font-medium text-white">{flash}</span>}
+            <Button variant="glass" size="sm" onClick={() => setShare(true)} disabled={m.status === "recording"}>
+              <Share2 size={14} /> Share
+            </Button>
+            <Menu
+              variant="glass"
+              label={<><Download size={14} /> Export</>}
+              disabled={!hasText}
+              items={[
+                { label: <><Copy size={13} /> Copy transcript</>, onSelect: () => void copyText(transcriptTxt(detail.segments, useClean), "Transcript") },
+                { label: <><Copy size={13} /> Copy summary</>, onSelect: () => void copyText(summary?.markdown ?? "", "Summary"), disabled: !summary },
+                { label: "Save transcript as .txt", onSelect: () => void saveText("txt", transcriptTxt(detail.segments, useClean), "Transcript") },
+                { label: "Save transcript as .srt (subtitles)", onSelect: () => void saveText("srt", transcriptSrt(detail.segments, useClean), "Subtitles") },
+                { label: "Save notes + transcript as .md", onSelect: () => void saveText("md", transcriptMd(m.title, dateLine, detail.segments, useClean, summary?.markdown), "Markdown") },
+              ]}
+            />
+            <Menu
+              variant="glass"
+              label={<><RefreshCw size={14} /> Re-run</>}
+              disabled={processing || m.status === "recording"}
+              items={[
+                { label: "Everything (transcribe, speakers, clean up, summary)", onSelect: () => void cmd.retranscribe(m.id) },
+                ...asrModels.map((am) => ({ label: `Transcribe with ${am.spec.name}`, onSelect: () => void cmd.retranscribe(m.id, am.spec.id) })),
+                { label: "Speaker detection only", onSelect: () => void cmd.rediarize(m.id), disabled: detail.segments.length === 0 },
+                { label: "AI clean-up only", onSelect: () => void cmd.rerunCleanup(m.id), disabled: detail.segments.length === 0 },
+                { label: "Search index (embeddings)", onSelect: () => void cmd.reembed(m.id), disabled: detail.segments.length === 0 },
+                { label: "Summary", onSelect: () => { setTab("summary"); void cmd.generateSummary(m.id, templateId || undefined); }, disabled: detail.segments.length === 0 },
+              ]}
+            />
+            <Button variant="glass" size="iconSm" onClick={() => void remove()} title="Delete meeting" aria-label="Delete meeting" className="hover:bg-black/30">
+              <Trash2 size={14} />
+            </Button>
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-1.5">
-            {tags.map((t) => (
-              <span key={t.id} className="inline-flex items-center gap-1 rounded-full bg-canvas-3 px-2 py-0.5 text-[12px] text-ink-2">
-                {t.name}
-                <button onClick={() => void cmd.untagMeeting(m.id, t.id).then(() => cmd.meetingTags(m.id)).then(setTags)} aria-label={`Remove tag ${t.name}`} className="focus-ring rounded text-ink-3 hover:text-ember"><X size={11} /></button>
-              </span>
-            ))}
-            <form
-              className="inline-flex items-center gap-1"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const name = tagDraft.trim();
-                if (!name) return;
-                void cmd.tagMeeting(m.id, name).then(() => cmd.meetingTags(m.id)).then((t) => { setTags(t); setTagDraft(""); });
-              }}
-            >
-              <TagIcon size={12} className="text-ink-3" />
-              <input value={tagDraft} onChange={(e) => setTagDraft(e.target.value)} placeholder="add tag" className="w-20 bg-transparent text-[12px] outline-none placeholder:text-ink-3" />
-            </form>
-          </div>
-          {m.participants.length > 0 && (
-            <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px] text-ink-3" title="Attendees seen in the meeting window or calendar event">
-              <Users size={12} />
-              {m.participants.map((p) => (
-                <span key={p} className="rounded-full border border-line px-2 py-0.5 text-ink-2">{p}</span>
-              ))}
-            </div>
-          )}
-          {shares.length >= 2 && (
-            <div className="mt-3 max-w-lg" title="Share of speaking time, from the transcript">
-              <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-line" role="img" aria-label={`Talk time: ${shares.map((s) => `${s.name} ${s.pct}%`).join(", ")}`}>
-                {shares.map((s, i) => (
-                  <span key={s.name} className={`block h-full ${TALK_COLORS[i % TALK_COLORS.length]}`} style={{ width: `${s.pct}%` }} />
-                ))}
-              </div>
-              <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-ink-3">
-                {shares.map((s, i) => (
-                  <span key={s.name} className="inline-flex items-center gap-1">
-                    <span className={`inline-block h-2 w-2 rounded-full ${TALK_COLORS[i % TALK_COLORS.length]}`} />
-                    {s.name} {s.pct}% <span className="font-mono">({fmtDuration(s.ms)})</span>
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
-        <div className="flex shrink-0 items-center gap-1">
-          {flash && <span className="mr-1 text-[12px] text-moss">{flash}</span>}
-          <Button variant="outline" size="sm" onClick={() => setShare(true)} disabled={m.status === "recording"}>
-            <Share2 size={14} /> Share
-          </Button>
-          <Menu
-            label={<><Download size={14} /> Export</>}
-            disabled={!hasText}
-            items={[
-              { label: <><Copy size={13} /> Copy transcript</>, onSelect: () => void copyText(transcriptTxt(detail.segments, useClean), "Transcript") },
-              { label: <><Copy size={13} /> Copy summary</>, onSelect: () => void copyText(summary?.markdown ?? "", "Summary"), disabled: !summary },
-              { label: "Save transcript as .txt", onSelect: () => void saveText("txt", transcriptTxt(detail.segments, useClean), "Transcript") },
-              { label: "Save transcript as .srt (subtitles)", onSelect: () => void saveText("srt", transcriptSrt(detail.segments, useClean), "Subtitles") },
-              { label: "Save notes + transcript as .md", onSelect: () => void saveText("md", transcriptMd(m.title, dateLine, detail.segments, useClean, summary?.markdown), "Markdown") },
-            ]}
-          />
-          <Menu
-            label={<><RefreshCw size={14} /> Re-run</>}
-            disabled={processing || m.status === "recording"}
-            items={[
-              { label: "Everything (transcribe, speakers, clean up, summary)", onSelect: () => void cmd.retranscribe(m.id) },
-              ...asrModels.map((am) => ({ label: `Transcribe with ${am.spec.name}`, onSelect: () => void cmd.retranscribe(m.id, am.spec.id) })),
-              { label: "Speaker detection only", onSelect: () => void cmd.rediarize(m.id), disabled: detail.segments.length === 0 },
-              { label: "AI clean-up only", onSelect: () => void cmd.rerunCleanup(m.id), disabled: detail.segments.length === 0 },
-              { label: "Search index (embeddings)", onSelect: () => void cmd.reembed(m.id), disabled: detail.segments.length === 0 },
-              { label: "Summary", onSelect: () => { setTab("summary"); void cmd.generateSummary(m.id, templateId || undefined); }, disabled: detail.segments.length === 0 },
-            ]}
-          />
-          <Button variant="danger" size="sm" onClick={() => void remove()}>
-            <Trash2 size={14} /> Delete
-          </Button>
+
+        <div className="mt-8 flex items-end justify-between gap-8">
+          <div className="min-w-0 flex-1">
+            {editing ? (
+              <form
+                className="flex items-center gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void saveTitle();
+                }}
+              >
+                <Input autoFocus value={title} onChange={(e) => setTitle(e.target.value)} className="h-11 max-w-lg text-[20px] font-semibold" aria-label="Meeting title" />
+                <Button variant="white" size="sm" type="submit">
+                  <Check size={14} /> Save
+                </Button>
+              </form>
+            ) : (
+              <h1 className="font-display group flex items-center gap-2 text-[36px] leading-[1.05]">
+                <span className="truncate">{m.title}</span>
+                <button className="focus-ring rounded text-white/60 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 hover:text-white" onClick={() => setEditing(true)} title="Rename" aria-label="Rename meeting">
+                  <Pencil size={17} />
+                </button>
+              </h1>
+            )}
+            <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-white/75">
+              <span>{appLabel(m.app)}</span>
+              <span aria-hidden>·</span>
+              <span>{fmtDate(m.started_at)} at {fmtTime(m.started_at)}</span>
+              <span aria-hidden>·</span>
+              <label className="inline-flex items-center gap-1">
+                <FolderOpen size={13} />
+                <select
+                  value={m.folder_id ?? ""}
+                  onChange={(e) => void cmd.moveMeeting(m.id, e.target.value || null).then(load)}
+                  className="focus-ring rounded bg-transparent text-[13px] text-white/90 hover:text-white [&>option]:text-black"
+                  aria-label="Folder"
+                >
+                  <option value="">Unfiled</option>
+                  {folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+                </select>
+              </label>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center gap-1.5 text-[12px]">
+              {m.participants.map((p) => (
+                <span key={p} className="glass inline-flex h-7 items-center gap-1.5 rounded-full pr-3 pl-1 text-white" title="Seen in the meeting window or calendar event">
+                  <span className="grid h-5 w-5 place-items-center rounded-full bg-white text-[10px] font-semibold text-black" aria-hidden>{initials(p)}</span>
+                  {p}
+                </span>
+              ))}
+              {tags.map((t) => (
+                <span key={t.id} className="inline-flex h-7 items-center gap-1 rounded-full bg-black/25 px-3 text-white">
+                  #{t.name}
+                  <button onClick={() => void cmd.untagMeeting(m.id, t.id).then(() => cmd.meetingTags(m.id)).then(setTags)} aria-label={`Remove tag ${t.name}`} className="focus-ring rounded text-white/60 hover:text-white"><X size={12} /></button>
+                </span>
+              ))}
+              <form
+                className="inline-flex h-7 items-center gap-1 rounded-full px-2 text-white/70 focus-within:bg-black/20"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const name = tagDraft.trim();
+                  if (!name) return;
+                  void cmd.tagMeeting(m.id, name).then(() => cmd.meetingTags(m.id)).then((t) => { setTags(t); setTagDraft(""); });
+                }}
+              >
+                <TagIcon size={12} />
+                <input value={tagDraft} onChange={(e) => setTagDraft(e.target.value)} placeholder="add tag" aria-label="Add tag" className="w-20 bg-transparent text-[12px] text-white outline-none placeholder:text-white/60" />
+              </form>
+            </div>
+          </div>
+          <div className="shrink-0 text-right">
+            {m.status !== "ready" && <Badge tone={m.status === "failed" ? "ember" : "amber"} className="mb-2 bg-black/30 text-white">{m.status}</Badge>}
+            <div className="text-[12px] font-medium text-white/65">Duration</div>
+            <div className="numeral mt-1 text-[60px]">{fmtDuration(m.duration_ms)}</div>
+          </div>
         </div>
       </header>
 
       {m.error?.startsWith("no-llm:") && !processing && (
-        <div className="mb-5 flex items-center gap-3 rounded-lg border border-line bg-canvas-2 px-4 py-2.5 text-[13px] text-ink-2">
+        <div className="mb-5 flex items-center gap-3 rounded-[16px] bg-canvas-2 px-4 py-3 text-[13px] text-ink-2">
           <Spinner className="h-3.5 w-3.5" /> Clean-up and summary will run automatically once the language model finishes downloading. <Link to="/settings" className="underline">Models</Link>
         </div>
       )}
       {(m.status === "failed" || (m.error && !m.error.startsWith("no-llm:"))) && !processing && (
-        <div className="mb-5 flex items-start gap-3 rounded-lg border border-ember/30 bg-ember-soft/40 px-4 py-3 text-[13px]">
+        <div className="mb-5 flex items-start gap-3 rounded-[16px] border border-ember/40 bg-ember-soft px-4 py-3 text-[13px]">
           <AlertTriangle size={16} className="mt-0.5 shrink-0 text-ember" />
           <div className="min-w-0 flex-1">
             <div className="font-medium text-ink">{m.status === "failed" ? "Processing failed" : "One step had a problem"}</div>
@@ -338,32 +333,55 @@ export function MeetingPage() {
         </div>
       )}
       {processing && (
-        <div className="mb-5 flex items-center gap-3 rounded-lg border border-line bg-canvas-2 px-4 py-2.5 text-[13px] text-ink-2">
+        <div className="mb-5 flex items-center gap-3 rounded-[16px] bg-canvas-2 px-4 py-3 text-[13px] text-ink-2">
           <Spinner className="h-3.5 w-3.5" />
           <span>{STAGE_LABEL[stage ?? ""] ?? stage ?? "Processing"}</span>
-          <span className="ml-auto h-1.5 w-40 overflow-hidden rounded-full bg-line"><span className="block h-full bg-ink transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} /></span>
+          <span className="ml-auto h-1.5 w-40 overflow-hidden rounded-full bg-line"><span className="block h-full bg-ember transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} /></span>
         </div>
       )}
 
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-8">
         <div className="sticky top-6 self-start">
           {recording ? (
-            <div className="rounded-lg border border-line bg-canvas-2 p-5">
-              <div className="inline-flex items-center gap-2 text-[13px] font-medium text-ember"><span className="h-2 w-2 animate-pulse rounded-full bg-ember" /> Recording in progress</div>
-              <p className="mt-2 text-[13px] text-ink-2">Captions and notes update as people talk. The full transcript with speaker names, the summary and Ask Debrief arrive once you stop.</p>
+            <div className="grad-ember rounded-xl p-6">
+              <div className="inline-flex items-center gap-2 text-[13px] font-semibold"><span className="rec-dot h-2 w-2 rounded-full bg-white" /> Recording in progress</div>
+              <p className="mt-2 text-[13px] text-white/80">Captions and notes update as people talk. The full transcript with speaker names, the summary and Ask Debrief arrive once you stop.</p>
               {stopping ? (
-                <div className="mt-4 inline-flex items-center gap-2 text-[13px] text-ink-2"><Spinner className="h-3.5 w-3.5" /> Finishing the recording...</div>
+                <div className="mt-4 inline-flex items-center gap-2 text-[13px] text-white/80"><Spinner className="h-3.5 w-3.5 border-white/30 border-t-white" /> Finishing the recording...</div>
               ) : (
-                <Button variant="ember" size="sm" className="mt-4" onClick={() => { setStopping(true); void cmd.stopRecording().catch((e) => { setStopping(false); alert(String(e)); }); }}>Stop recording</Button>
+                <Button variant="glass" size="sm" className="mt-4 mr-2" onClick={() => navigate("/live")}>Open session view</Button>
+              )}
+              {!stopping && (
+                <Button variant="white" size="sm" className="mt-4" onClick={() => { setStopping(true); void cmd.stopRecording().catch((e) => { setStopping(false); alert(String(e)); }); }}>Stop recording</Button>
               )}
             </div>
           ) : (
             <Player ref={player} audio={detail.media.audio} video={detail.media.video} highlights={detail.highlights} onTime={onTime} />
           )}
+          {!recording && shares.length >= 2 && (
+            <div className="mt-6 rounded-lg bg-canvas-2 p-5" title="Share of speaking time, from the transcript">
+              <SectionTitle>Talk time</SectionTitle>
+              <div className="flex h-2.5 w-full gap-1" role="img" aria-label={`Talk time: ${shares.map((s) => `${s.name} ${s.pct}%`).join(", ")}`}>
+                {shares.map((s) => (
+                  <span key={s.name} className={`block h-full rounded-full bg-current ${speakerColor(order, s.name)}`} style={{ width: `${s.pct}%` }} />
+                ))}
+              </div>
+              <div className="mt-4 grid grid-cols-3 gap-3">
+                {shares.slice(0, 3).map((s) => (
+                  <div key={s.name} className="min-w-0">
+                    <div className="flex items-center gap-1.5 truncate text-[12px] text-ink-3"><span className={`h-2 w-2 shrink-0 rounded-full bg-current ${speakerColor(order, s.name)}`} />{s.name}</div>
+                    <div className="numeral mt-1 text-[22px]">{s.pct}%</div>
+                    <div className="text-[11px] tabular-nums text-ink-3">{fmtDuration(s.ms)}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           {!recording && detail.speaker_stats.length > 0 && (
             <SpeakersPanel
               className="mt-6"
               stats={detail.speaker_stats}
+              order={order}
               speakers={speakers}
               nameOptions={nameOptions}
               onRename={renameSpeaker}
@@ -376,7 +394,7 @@ export function MeetingPage() {
               <SectionTitle>Highlights</SectionTitle>
               <div className="flex flex-wrap gap-2">
                 {detail.highlights.map((h) => (
-                  <button key={h} onClick={() => player.current?.seek(Math.max(0, h - 5000))} className="focus-ring rounded-full bg-amber-soft px-2.5 py-1 font-mono text-[12px] text-ink hover:bg-amber/40">
+                  <button key={h} onClick={() => player.current?.seek(Math.max(0, h - 5000))} className="focus-ring rounded-full bg-ember-soft px-3 py-1 text-[12px] font-semibold tabular-nums text-ember hover:bg-ember hover:text-on-ember">
                     {fmtDuration(h)}
                   </button>
                 ))}
@@ -387,22 +405,22 @@ export function MeetingPage() {
 
         <div className="flex min-h-[60vh] flex-col">
           <div className="mb-3 flex items-center justify-between">
-            <div className="inline-flex rounded-md bg-canvas-3 p-0.5 text-[12px] font-medium">
+            <div className="inline-flex rounded-full bg-canvas-2 p-1 text-[13px] font-medium">
               {(["transcript", "summary", "chat"] as const).map((t) => (
-                <button key={t} onClick={() => setTab(t)} className={`rounded px-3 py-1 capitalize ${tab === t ? "bg-canvas text-ink shadow-card" : "text-ink-3 hover:text-ink"}`}>
+                <button key={t} onClick={() => setTab(t)} className={`rounded-full px-4 py-1.5 capitalize transition-colors ${tab === t ? "bg-ink text-canvas" : "text-ink-3 hover:text-ink"}`}>
                   {t}
                 </button>
               ))}
             </div>
             {tab === "transcript" && recording && (
-              <span className="inline-flex items-center gap-2 text-[12px] text-ember"><span className="h-2 w-2 animate-pulse rounded-full bg-ember" /> recording</span>
+              <span className="inline-flex items-center gap-2 text-[12px] font-medium text-ember"><span className="rec-dot h-2 w-2 rounded-full bg-ember" /> Live</span>
             )}
             {tab === "transcript" && !recording && (processing ? (
               <span className="inline-flex items-center gap-2 text-[12px] text-ink-3"><Spinner className="h-3 w-3" /> {stage ?? "processing"}</span>
             ) : hasClean ? (
-              <span className="inline-flex rounded-md bg-canvas-3 p-0.5 text-[11px] font-medium">
+              <span className="inline-flex rounded-full bg-canvas-2 p-1 text-[12px] font-medium">
                 {(["clean", "raw"] as const).map((v) => (
-                  <button key={v} onClick={() => setView(v)} className={`rounded px-2 py-0.5 ${useClean === (v === "clean") ? "bg-canvas text-ink shadow-card" : "text-ink-3"}`}>
+                  <button key={v} onClick={() => setView(v)} className={`rounded-full px-3 py-1 ${useClean === (v === "clean") ? "bg-canvas-3 text-ink" : "text-ink-3 hover:text-ink"}`}>
                     {v === "clean" ? "Cleaned" : "Raw"}
                   </button>
                 ))}
@@ -488,7 +506,7 @@ export function MeetingPage() {
                 </div>
               )}
               {summary ? (
-                <Markdown text={summary.markdown} onSeek={(ms) => player.current?.seek(ms)} />
+                <Markdown text={summary.markdown} meetingId={m.id} onSeek={(ms) => player.current?.seek(ms)} />
               ) : (
                 <p className="text-sm text-ink-3">No summary yet. Pick a template and generate one.</p>
               )}

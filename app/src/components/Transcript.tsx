@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { cn } from "@/lib/cn";
 import { fmtStamp } from "@/lib/format";
+import { speakerColor, speakerOrder } from "@/lib/talktime";
 import type { MeetingSpeaker, Segment } from "@/lib/ipc";
 import { SpeakerChip } from "./SpeakerChip";
 
@@ -19,7 +20,7 @@ export interface TranscriptProps {
   onDismissSuggestion?: (label: string) => void;
 }
 
-export const SPEAKER_COLORS = ["text-ember", "text-moss", "text-amber", "text-ink-2"];
+export { SPEAKER_COLORS } from "@/lib/talktime";
 
 export function Transcript({
   segments,
@@ -44,13 +45,7 @@ export function Transcript({
     return idx;
   }, [segments, currentMs]);
 
-  const speakerIndex = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const s of segments) {
-      if (s.speaker && !map.has(s.speaker)) map.set(s.speaker, map.size);
-    }
-    return map;
-  }, [segments]);
+  const speakerIndex = useMemo(() => speakerOrder(segments), [segments]);
 
   const suggestions = useMemo(() => {
     const m = new Map<string, { name: string; score: number }>();
@@ -78,7 +73,7 @@ export function Transcript({
         const showSpeaker = s.speaker !== lastSpeaker;
         lastSpeaker = s.speaker;
         const active = i === activeIdx;
-        const color = s.speaker ? SPEAKER_COLORS[(speakerIndex.get(s.speaker) ?? 0) % SPEAKER_COLORS.length] : "text-ink-3";
+        const color = s.speaker ? speakerColor(speakerIndex, s.speaker) : "text-ink-3";
         const cleaned = useClean && !!s.clean_text && s.clean_text !== s.text;
         const text = useClean && s.clean_text ? s.clean_text : s.text;
         return (
@@ -104,11 +99,11 @@ export function Transcript({
               onClick={() => onSeek(s.start_ms)}
               data-active={active || undefined}
               className={cn(
-                "focus-ring group flex w-full cursor-pointer gap-3 rounded-md px-2 py-1 text-left transition-colors",
-                active ? "bg-ember-soft" : "hover:bg-canvas-2",
+                "focus-ring group relative flex w-full cursor-pointer gap-3 rounded-[12px] px-3 py-1.5 text-left transition-colors",
+                active ? "bg-canvas-2 before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-ember" : "hover:bg-canvas-2",
               )}
             >
-              <span className={cn("mt-0.5 w-12 shrink-0 font-mono text-[11px] tabular-nums", active ? "text-ember" : "text-ink-3")}>
+              <span className={cn("mt-[3px] w-12 shrink-0 text-[12px] font-medium tabular-nums", active ? "text-ember" : "text-ink-3")}>
                 {fmtStamp(s.start_ms)}
               </span>
               <span

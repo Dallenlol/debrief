@@ -3,10 +3,12 @@ import { useEffect, useId, useState } from "react";
 import { cn } from "@/lib/cn";
 import { fmtDuration } from "@/lib/format";
 import type { MeetingSpeaker, SpeakerStat } from "@/lib/ipc";
-import { SPEAKER_COLORS } from "./Transcript";
+import { speakerColor } from "@/lib/talktime";
 import { SectionTitle } from "./ui";
 
 interface SpeakersPanelProps {
+  /** Speaker order from the transcript, so each speaker keeps one colour across the page. */
+  order?: Map<string, number>;
   stats: SpeakerStat[];
   speakers: MeetingSpeaker[];
   /** Attendees and known speakers, offered while typing. */
@@ -21,7 +23,7 @@ interface SpeakersPanelProps {
  * Everyone Debrief heard in this meeting. Naming two rows the same person merges
  * them - which is how you fix one voice that was split into two speakers.
  */
-export function SpeakersPanel({ stats, speakers, nameOptions = [], onRename, onAcceptSuggestion, onDismissSuggestion, className }: SpeakersPanelProps) {
+export function SpeakersPanel({ stats, speakers, nameOptions = [], onRename, onAcceptSuggestion, onDismissSuggestion, className, order }: SpeakersPanelProps) {
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const listId = useId();
@@ -51,13 +53,13 @@ export function SpeakersPanel({ stats, speakers, nameOptions = [], onRename, onA
   return (
     <div className={className}>
       <SectionTitle hint={stats.length > 1 ? "Same name = same person" : undefined}>Speakers</SectionTitle>
-      <ul className="flex flex-col divide-y divide-line rounded-lg border border-line">
+      <ul className="flex flex-col divide-y divide-line rounded-lg bg-canvas-2">
         {stats.map((s, i) => {
-          const color = SPEAKER_COLORS[i % SPEAKER_COLORS.length];
+          const color = speakerColor(order ?? new Map(), s.label, (order?.size ?? 0) + i);
           const suggestion = suggestionFor(s.label);
           const others = stats.filter((o) => o.label !== s.label);
           return (
-            <li key={s.label} className="px-3 py-2.5">
+            <li key={s.label} className="px-4 py-3">
               <div className="flex items-center gap-2">
                 <span className={cn("h-2 w-2 shrink-0 rounded-full bg-current", color)} aria-hidden />
                 {editing === s.label ? (

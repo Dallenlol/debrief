@@ -66,7 +66,7 @@ export function Onboarding({ onDone }: { onDone?: () => void }) {
   const ROLE_LABEL: Record<string, string> = { live: "live captions", quality: "final transcript", llm: "summaries & chat", speakers: "who spoke", search: "semantic search" };
 
   return (
-    <div className="grain flex h-full items-center justify-center p-8">
+    <div className="flex h-full items-center justify-center p-8">
       <div className="relative z-10 w-full max-w-xl">
         <div className="mb-8 flex items-center gap-3 text-[12px] font-medium text-ink-3">
           {["Audio", "Hardware", "Models"].map((label, i) => (
@@ -79,7 +79,7 @@ export function Onboarding({ onDone }: { onDone?: () => void }) {
 
         {step === 0 && (
           <div className="rise">
-            <h1 className="font-serif text-[40px] leading-none tracking-tight">Debrief is listening for you, not to you.</h1>
+            <h1 className="font-display text-[40px] leading-[1.05]">Debrief is listening for you, not to you.</h1>
             <p className="mt-3 text-[15px] text-ink-2">Recordings, transcripts and AI all stay on this computer. Let's check your microphone and system audio.</p>
             <Card className="mt-6 p-5">
               <Meter db={levels[0]} label="Mic" />
@@ -96,7 +96,7 @@ export function Onboarding({ onDone }: { onDone?: () => void }) {
 
         {step === 1 && hw && (
           <div className="rise">
-            <h1 className="font-serif text-[40px] leading-none tracking-tight">Sized for this machine.</h1>
+            <h1 className="font-display text-[40px] leading-[1.05]">Sized for this machine.</h1>
             <p className="mt-3 text-[15px] text-ink-2">
               {hw.hardware.cpu_name || "CPU"}, {Math.round(hw.hardware.ram_gb)} GB RAM
               {hw.hardware.gpu ? `, ${hw.hardware.gpu.name} with ${Math.round(hw.hardware.gpu.vram_gb)} GB` : ", no supported GPU"}.
@@ -112,7 +112,7 @@ export function Onboarding({ onDone }: { onDone?: () => void }) {
                   >
                     <div className="flex items-center gap-2 text-[14px] font-semibold">
                       {t === "gpu" ? "GPU" : t === "cpu_high" ? "CPU, roomy" : "CPU, light"}
-                      {t === hw.tier && <span className="rounded bg-moss-soft px-1.5 text-[10px] font-semibold tracking-wide text-moss uppercase">Recommended</span>}
+                      {t === hw.tier && <span className="rounded bg-moss-soft px-2 py-0.5 text-[11px] font-medium text-moss">Recommended</span>}
                     </div>
                     <div className="text-[13px] text-ink-2">{TIER_COPY[t]}</div>
                   </button>
@@ -138,7 +138,7 @@ export function Onboarding({ onDone }: { onDone?: () => void }) {
 
         {step === 2 && (
           <div className="rise">
-            <h1 className="font-serif text-[40px] leading-none tracking-tight">Download the models.</h1>
+            <h1 className="font-display text-[40px] leading-[1.05]">Download the models.</h1>
             <p className="mt-3 text-[15px] text-ink-2">
               One-time download from Hugging Face, verified by checksum. Start with the essentials ({fmtBytes(bytes(essentials))}) and record right away; the bigger models ({fmtBytes(bytes(later))}) finish in the background and Debrief catches up on clean-up and summaries by itself.
             </p>
@@ -158,7 +158,7 @@ export function Onboarding({ onDone }: { onDone?: () => void }) {
                   {m.present ? (
                     <span className="inline-flex items-center gap-1 text-[12px] font-medium text-moss"><Check size={14} /> Ready</span>
                   ) : m.downloading ? (
-                    <span className="font-mono text-[12px] text-ink-2">{Math.round((progress[m.spec.id] ?? 0) * 100)}%</span>
+                    <span className="text-[12px] font-semibold tabular-nums text-ink">{Math.round((progress[m.spec.id] ?? 0) * 100)}%</span>
                   ) : (
                     <Button variant="outline" size="sm" onClick={() => { void cmd.downloadModel(m.spec.id).catch(() => {}); void cmd.listModels().then(setModels); }}>
                       <Download size={14} /> Download

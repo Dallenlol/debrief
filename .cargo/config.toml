@@ -12,3 +12,10 @@ GGML_F16C = "ON"
 # The cmake crate drops /O2 from MSVC Release builds under the Visual Studio generator;
 # this include puts it back (no-op on other compilers). See the file for details.
 CMAKE_PROJECT_INCLUDE = { value = "cmake/msvc-release-flags.cmake", relative = true }
+
+# The ggml/llama/sherpa-onnx dylibs are bundled into Contents/Resources (tauri.conf.json
+# "resources"), and debrief + hark-diarize load them through @rpath. Without this rpath the
+# packaged .app dies at launch with "Library not loaded: @rpath/libggml-base.0.dylib"
+# (cargo run/test hide it by setting DYLD_FALLBACK_LIBRARY_PATH).
+[target.'cfg(target_os = "macos")']
+rustflags = ["-C", "link-arg=-Wl,-rpath,@executable_path/../Resources"]

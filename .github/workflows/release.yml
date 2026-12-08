@@ -21,7 +21,9 @@ jobs:
             features: ""
             suffix: cpu
           - name: windows-x64-cuda
-            os: windows-latest
+            # CUDA 13.2's cudafe++ crashes (0xC0000005) under the MSVC 14.52 in the
+            # windows-2025-vs2026 image; VS 2022's toolset is one CUDA supports.
+            os: windows-2022
             features: cuda
             suffix: cuda
           - name: macos-arm64

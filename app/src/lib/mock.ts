@@ -85,13 +85,58 @@ const chatMsgs: ChatMessage[] = [
   { id: "c2", chat_id: "chat1", role: "assistant", content: "You decided to launch with the **monthly plan only** and push the annual plan to after launch [0:55]. Sam is updating the pricing page by Wednesday, pending final copy [1:32].", citations: [{ ms: 55000, meeting_id: "m1", label: "0:55" }, { ms: 92000, meeting_id: "m1", label: "1:32" }], created_at: iso(10) },
 ];
 
+// A fake recording so the live views can be built in a browser: levels ~8x a second,
+// a caption every few seconds, pause/resume/stop through the same commands as the real backend.
+type Handler = (e: { payload: unknown }) => void;
+const bus = new Map<string, Set<Handler>>();
+const emit = (name: string, payload: unknown) => bus.get(name)?.forEach((h) => h({ payload }));
+export async function mockListen(name: string, handler: Handler): Promise<() => void> {
+  if (!bus.has(name)) bus.set(name, new Set());
+  bus.get(name)!.add(handler);
+  return () => bus.get(name)?.delete(handler);
+}
+
+const rec = { state: "idle" as "idle" | "recording" | "paused", started: 0, pausedAt: 0, pausedMs: 0, timers: [] as ReturnType<typeof setInterval>[] };
+const elapsed = () => (rec.state === "idle" ? 0 : (rec.state === "paused" ? rec.pausedAt : Date.now()) - rec.started - rec.pausedMs);
+const recState = () => ({ state: rec.state, meeting_id: rec.state === "idle" ? null : "m1", elapsed_ms: elapsed() });
+function startRec() {
+  if (rec.state !== "idle") return;
+  Object.assign(rec, { state: "recording", started: Date.now(), pausedMs: 0 });
+  let t = 0;
+  let line = 0;
+  rec.timers.push(setInterval(() => {
+    if (rec.state !== "recording") return;
+    t += 1;
+    const youTalk = Math.sin(t / 25) > 0.35;
+    emit("levels", { mic_db: youTalk ? -18 - Math.random() * 8 : -62, sys_db: youTalk ? -60 : -20 - Math.random() * 10 });
+  }, 120));
+  rec.timers.push(setInterval(() => {
+    if (rec.state !== "recording") return;
+    const [, , text, clean] = lines[line++ % lines.length];
+    const at = elapsed();
+    emit("caption", { start_ms: at, end_ms: at + 2000, text: clean ?? text, is_final: true });
+  }, 2800));
+  emit("recording_state", recState());
+}
+function stopRec() {
+  rec.timers.forEach(clearInterval);
+  Object.assign(rec, { state: "idle", timers: [] });
+  emit("recording_state", recState());
+}
+
 const table: Record<string, (args: Record<string, unknown>) => unknown> = {
+  start_recording: () => startRec(),
+  open_record_picker: () => startRec(),
+  stop_recording: () => stopRec(),
+  pause_recording: () => { if (rec.state === "recording") Object.assign(rec, { state: "paused", pausedAt: Date.now() }); emit("recording_state", recState()); },
+  resume_recording: () => { if (rec.state === "paused") { rec.pausedMs += Date.now() - rec.pausedAt; rec.state = "recording"; } emit("recording_state", recState()); },
+  mark_highlight: () => undefined,
   list_meetings: () => meetings,
   list_meetings_filtered: () => meetings,
   get_meeting: ({ id }) => ({ ...detail, meeting: meetings.find((m) => m.id === id) ?? meetings[0] }),
   get_settings: () => settings,
   set_settings: ({ new: s }) => s,
-  recording_status: () => ({ state: "idle", meeting_id: null, elapsed_ms: 0 }),
+  recording_status: () => recState(),
   list_upcoming: () => [
     { uid: "e1", title: "Design review with Acme", start: iso(-20), end: iso(-50), attendees: ["Sarah Chen", "Marcus Webb"], url: "https://meet.google.com/abc-defg-hij", location: null },
     { uid: "e2", title: "Weekly standup", start: iso(-150), end: iso(-165), attendees: [], url: null, location: null },
@@ -131,3 +176,6 @@ export async function mockInvoke<T>(cmd: string, args: Record<string, unknown> =
 }
 
 export const isMock = typeof window !== "undefined" && !("__TAURI_INTERNALS__" in window);
+
+// Lets screenshot scripts start the fake recording in a window that has no record button (the record bar).
+if (isMock) (window as unknown as { __debriefMock: unknown }).__debriefMock = { startRecording: startRec };

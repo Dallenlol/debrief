@@ -72,14 +72,14 @@ export function ShareDialog({ meetingId, title, durationMs, hasVideo, currentMs,
       <div className="rise w-full max-w-lg rounded-xl border border-line bg-canvas p-5 shadow-float" onClick={(e) => e.stopPropagation()}>
         <div className="mb-4 flex items-start justify-between">
           <div>
-            <h2 className="font-serif text-[22px] leading-tight">Share or export</h2>
+            <h2 className="font-display text-[22px] leading-tight">Share or export</h2>
             <p className="text-[12px] text-ink-3">Links only work on your network while Debrief is open. Files work anywhere.</p>
           </div>
           <button onClick={onClose} aria-label="Close" className="focus-ring rounded text-ink-3 hover:text-ink"><X size={18} /></button>
         </div>
 
         <section className="mb-5">
-          <h3 className="mb-2 text-[11px] font-semibold tracking-[0.12em] text-ink-3 uppercase">Link on this network</h3>
+          <h3 className="mb-2 text-[14px] font-semibold text-ink">Link on this network</h3>
           <div className="flex gap-2">
             <Button variant="primary" size="sm" disabled={busy !== null} onClick={() => void run("link", async () => { await cmd.createShare(meetingId); })}>
               <Link2 size={14} /> Share whole meeting
@@ -89,7 +89,7 @@ export function ShareDialog({ meetingId, title, durationMs, hasVideo, currentMs,
             <ul className="mt-3 flex flex-col gap-1.5">
               {shares.map((s) => (
                 <li key={s.share.token} className="flex items-center gap-2 rounded-md border border-line px-2 py-1.5 text-[12px]">
-                  <span className="shrink-0 rounded bg-canvas-3 px-1.5 py-px text-[10px] font-semibold uppercase">{s.share.kind}</span>
+                  <span className="shrink-0 rounded bg-canvas-3 px-2 py-px text-[11px] font-medium capitalize">{s.share.kind}</span>
                   <span className="min-w-0 flex-1 truncate font-mono text-ink-2">{s.url}</span>
                   {s.share.kind === "clip" && <span className="shrink-0 text-ink-3">{fmtDuration(s.share.start_ms ?? 0)}-{fmtDuration(s.share.end_ms ?? 0)}</span>}
                   <button onClick={() => void copy(s.url)} className="text-ink-3 hover:text-ink" title="Copy link">{copied === s.url ? <Check size={14} className="text-moss" /> : <Copy size={14} />}</button>
@@ -102,7 +102,7 @@ export function ShareDialog({ meetingId, title, durationMs, hasVideo, currentMs,
         </section>
 
         <section className="mb-5">
-          <h3 className="mb-2 text-[11px] font-semibold tracking-[0.12em] text-ink-3 uppercase">Clip</h3>
+          <h3 className="mb-2 text-[14px] font-semibold text-ink">Clip</h3>
           <div className="flex items-center gap-2">
             <Input value={clipStart} onChange={(e) => setClipStart(e.target.value)} className="w-24 font-mono" aria-label="Clip start" />
             <span className="text-ink-3">to</span>
@@ -132,7 +132,7 @@ export function ShareDialog({ meetingId, title, durationMs, hasVideo, currentMs,
         </section>
 
         <section>
-          <h3 className="mb-2 text-[11px] font-semibold tracking-[0.12em] text-ink-3 uppercase">Export</h3>
+          <h3 className="mb-2 text-[14px] font-semibold text-ink">Export</h3>
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" size="sm" disabled={busy !== null} onClick={() => void run("mp3", async () => {
               const out = await save({ defaultPath: `${safe(title)}.mp3`, filters: [{ name: "MP3 audio", extensions: ["mp3"] }] });

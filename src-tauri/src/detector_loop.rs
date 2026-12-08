@@ -45,10 +45,11 @@ fn run(app: AppHandle) {
 
         let now = Instant::now();
         let windows_now = hark_detect::list_visible_windows();
-        let mut det = patterns.match_windows(&windows_now).filter(|d| !settings.never_apps.contains(&d.app));
+        let mut dets: Vec<Detected> =
+            patterns.match_all(&windows_now).into_iter().filter(|d| !settings.never_apps.contains(&d.app)).collect();
 
         // Audio-activity fallback: only when no app matched, probed sparsely.
-        if det.is_none() && settings.audio_activity_enabled && now.duration_since(last_probe) >= AUDIO_PROBE_EVERY {
+        if dets.is_empty() && settings.audio_activity_enabled && now.duration_since(last_probe) >= AUDIO_PROBE_EVERY {
             last_probe = now;
             let (mic, sys) = hark_capture::probe::sample_levels(
                 settings.mic_device.as_deref(),
@@ -56,7 +57,7 @@ fn run(app: AppHandle) {
                 AUDIO_PROBE_LEN,
             );
             if activity.push(now, mic, sys) && !settings.never_apps.contains(&"unknown".to_string()) {
-                det = Some(Detected {
+                dets.push(Detected {
                     app: "unknown".into(),
                     label: "Possible call".into(),
                     title: "Microphone and speakers are both active".into(),
@@ -64,11 +65,11 @@ fn run(app: AppHandle) {
                     hwnd: 0,
                 });
             }
-        } else if det.is_some() {
+        } else if !dets.is_empty() {
             activity.reset();
         }
 
-        if let Some(d) = debouncer.observe(now, det.as_ref()) {
+        if let Some(d) = debouncer.observe(now, &dets) {
             log::info!("meeting detected: {} ({})", d.label, d.title);
             let _ = app.emit(
                 events::DETECTION,

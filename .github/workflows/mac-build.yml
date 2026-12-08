@@ -30,7 +30,7 @@ jobs:
           components: clippy
       - uses: Swatinem/rust-cache@v2
         with:
-          key: macos-arm64-ggml-v3
+          key: macos-arm64-ggml-v4
           cache-directories: |
             ~/Library/Caches/sherpa-rs
             ~/.cache/hark
@@ -47,12 +47,32 @@ jobs:
       - name: Clippy
         run: cargo clippy --workspace --exclude hark --all-targets -- -D warnings
       - name: Prepare sidecars and runtime libraries
+        env:
+          # Keep the runner's Homebrew OpenSSL out of llama.cpp's link: users don't have it (issue #4).
+          CMAKE_DISABLE_FIND_PACKAGE_OpenSSL: "TRUE"
         run: node scripts/prepare-bundle.mjs --features metal
       - name: Bundle the app
         env:
           HARK_VARIANT: metal
+          CMAKE_DISABLE_FIND_PACKAGE_OpenSSL: "TRUE"
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: pnpm tauri build --features metal --bundles dmg
+      - name: Check the app links no Homebrew libraries
+        # Issue #4: a dylib linked against /opt/homebrew OpenSSL crashed 0.6.0 at launch on Macs without it.
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          shopt -s nullglob
+          apps=(target/release/bundle/macos/*.app target/*/release/bundle/macos/*.app)
+          [ ${#apps[@]} -gt 0 ] || { echo "::error::no .app bundle found"; exit 1; }
+          bad=0
+          while IFS= read -r -d '' f; do
+            file "$f" | grep -q 'Mach-O' || continue
+            if otool -L "$f" | tail -n +2 | grep -E '/opt/homebrew|/usr/local'; then
+              echo "::error::$f links a library outside the app and macOS"; bad=1
+            fi
+          done < <(find "${apps[@]}" -type f -print0)
+          exit $bad
       - name: Check the bundled ffmpeg has the hardware encoder
         run: |
           # The sidecar prepare-bundle downloaded is the one Tauri copies into the app.

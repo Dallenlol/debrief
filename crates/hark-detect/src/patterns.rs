@@ -25,6 +25,10 @@ pub struct Pattern {
     pub title_any: Vec<String>,
     #[serde(default)]
     pub title_regex: Option<String>,
+    /// Titles matching this never count, even when `title_any`/`title_regex` match
+    /// (e.g. Teams' Chat and Activity tabs, which share the `| Microsoft Teams` suffix).
+    #[serde(default)]
+    pub title_exclude_regex: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -58,6 +62,7 @@ struct Compiled {
     process: Vec<String>,
     title_any: Vec<String>,
     regex: Option<Regex>,
+    exclude: Option<Regex>,
 }
 
 pub struct PatternSet {
@@ -79,14 +84,17 @@ impl PatternSet {
     pub fn from_patterns(patterns: Vec<Pattern>) -> Result<PatternSet, PatternError> {
         let mut items = Vec::with_capacity(patterns.len());
         for p in patterns {
-            let regex = match &p.title_regex {
-                Some(r) => Some(Regex::new(r).map_err(|e| PatternError::Regex(p.app.clone(), e))?),
-                None => None,
+            let compile = |r: &Option<String>| match r {
+                Some(r) => Regex::new(r).map(Some).map_err(|e| PatternError::Regex(p.app.clone(), e)),
+                None => Ok(None),
             };
+            let regex = compile(&p.title_regex)?;
+            let exclude = compile(&p.title_exclude_regex)?;
             items.push(Compiled {
                 process: p.process.iter().map(|s| s.to_lowercase()).collect(),
                 title_any: p.title_any.iter().map(|s| s.to_lowercase()).collect(),
                 regex,
+                exclude,
                 pattern: p,
             });
         }
@@ -106,10 +114,18 @@ impl PatternSet {
 
     /// First pattern (in priority order) that matches any window.
     pub fn match_windows(&self, windows: &[WindowInfo]) -> Option<Detected> {
+        self.match_all(windows).into_iter().next()
+    }
+
+    /// Every matching window, at most once each, in pattern priority order.
+    pub fn match_all(&self, windows: &[WindowInfo]) -> Vec<Detected> {
+        let mut claimed = vec![false; windows.len()];
+        let mut out = Vec::new();
         for c in &self.items {
-            for w in windows {
-                if c.matches(w) {
-                    return Some(Detected {
+            for (i, w) in windows.iter().enumerate() {
+                if !claimed[i] && c.matches(w) {
+                    claimed[i] = true;
+                    out.push(Detected {
                         app: c.pattern.app.clone(),
                         label: c.pattern.label.clone(),
                         title: w.title.clone(),
@@ -119,7 +135,7 @@ impl PatternSet {
                 }
             }
         }
-        None
+        out
     }
 }
 
@@ -131,6 +147,9 @@ impl Compiled {
         let proc_lc = w.process.to_lowercase();
         let proc_ok = self.process.is_empty() || self.process.iter().any(|p| proc_lc.contains(p.as_str()));
         if !proc_ok {
+            return false;
+        }
+        if self.exclude.as_ref().is_some_and(|r| r.is_match(&w.title)) {
             return false;
         }
         let title_lc = w.title.to_lowercase();
@@ -217,6 +236,39 @@ title_any = ["Meet - "]
         }
         assert!(p.match_windows(&[w("whatsapp.exe", "WhatsApp")]).is_none());
         assert!(p.match_windows(&[w("chrome.exe", "Teams pricing - Google Chrome")]).is_none());
+    }
+
+    #[test]
+    fn teams_tabs_are_not_calls() {
+        // Titles from issue #2 (new Teams, 2026).
+        let p = PatternSet::builtin();
+        for t in [
+            "Chat | Sam Lee | Microsoft Teams",
+            "(3) Chat | Sam Lee | Microsoft Teams",
+            "Activity | Feed | Microsoft Teams",
+            "Search | Microsoft Teams",
+            "Calendar | Microsoft Teams",
+            "Calls | Microsoft Teams",
+        ] {
+            assert!(p.match_windows(&[w("ms-teams.exe", t)]).is_none(), "{t}");
+        }
+        assert!(p.match_windows(&[w("msedge.exe", "Chat | Sam Lee | Microsoft Teams - Microsoft Edge")]).is_none());
+        for t in ["Meeting join | Q4 planning | Microsoft Teams", "Q4 planning | Microsoft Teams", "Chat about pricing | Microsoft Teams"] {
+            assert_eq!(p.match_windows(&[w("ms-teams.exe", t)]).map(|d| d.app), Some("teams".to_string()), "{t}");
+        }
+    }
+
+    #[test]
+    fn match_all_returns_each_window_once() {
+        let p = PatternSet::builtin();
+        let all = p.match_all(&[
+            w("chrome.exe", "Inbox - Gmail"),
+            w("ms-teams.exe", "Microsoft Teams"),
+            w("ms-teams.exe", "Q4 planning | Microsoft Teams"),
+            w("zoom.exe", "Zoom Meeting"),
+        ]);
+        let titles: Vec<_> = all.iter().map(|d| d.title.as_str()).collect();
+        assert_eq!(titles, ["Zoom Meeting", "Microsoft Teams", "Q4 planning | Microsoft Teams"]);
     }
 
     #[test]

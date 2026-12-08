@@ -1,6 +1,7 @@
 # Built-in meeting app patterns. A window matches a pattern when its process
 # name contains any of `process` (case-insensitive) AND (its title contains any
-# of `title_any` OR matches `title_regex`). First match wins, top to bottom.
+# of `title_any` OR matches `title_regex`) AND its title does not match
+# `title_exclude_regex`. First match wins, top to bottom.
 
 [[pattern]]
 app = "zoom"
@@ -13,6 +14,8 @@ app = "teams"
 label = "Microsoft Teams"
 process = ["ms-teams.exe", "teams.exe", "microsoft teams", "msteams"]
 title_regex = '(?i)(\| Microsoft Teams$|^Microsoft Teams$|Meeting|Call)'
+# Teams tabs share the call window's "| Microsoft Teams" suffix (issue #2).
+title_exclude_regex = '(?i)^(\(\d+\) )?(Chat|Activity|Search|Calendar|Calls|Teams|Files|Apps|OneDrive|Planner|Shifts|Approvals|Assignments|Communities|People|Copilot|Settings|Help|Notifications) \|'
 
 [[pattern]]
 app = "meet"
@@ -63,6 +66,8 @@ app = "teams"
 label = "Microsoft Teams (browser)"
 process = ["chrome", "msedge", "firefox", "brave", "arc", "safari", "vivaldi", "opera", "chromium"]
 title_any = ["teams.microsoft.com", "teams.live.com", "| Microsoft Teams"]
+# Teams tabs share the call window's "| Microsoft Teams" suffix (issue #2).
+title_exclude_regex = '(?i)^(\(\d+\) )?(Chat|Activity|Search|Calendar|Calls|Teams|Files|Apps|OneDrive|Planner|Shifts|Approvals|Assignments|Communities|People|Copilot|Settings|Help|Notifications) \|'
 
 [[pattern]]
 app = "webex"

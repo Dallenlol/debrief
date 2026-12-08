@@ -53,7 +53,8 @@ jobs:
           # whisper-rs-sys does not re-run its build script when the GGML_* / CMAKE_* env
           # (in .cargo/config.toml) changes, so bump this suffix whenever those flags move.
           # v3: CMAKE_PROJECT_INCLUDE puts /O2 back into MSVC Release builds of whisper.cpp.
-          key: ${{ matrix.name }}-ggml-v3
+          # v4 (macOS only): llama.cpp is built without OpenSSL (issue #4).
+          key: ${{ matrix.name }}-ggml-${{ startsWith(matrix.os, 'macos') && 'v4' || 'v3' }}
           # sherpa-rs downloads prebuilt binaries here; cache them with the build-script output that references them.
           cache-directories: |
             ~/.cache/sherpa-rs
@@ -84,8 +85,8 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Prepare sidecars and runtime libraries
         env:
-          # Cross-building Intel from Apple Silicon: keep the arm64 Homebrew OpenSSL out of llama.cpp's link.
-          CMAKE_DISABLE_FIND_PACKAGE_OpenSSL: ${{ matrix.target && 'TRUE' || '' }}
+          # Keep the runner's Homebrew OpenSSL out of llama.cpp's link: users don't have it (issue #4).
+          CMAKE_DISABLE_FIND_PACKAGE_OpenSSL: ${{ startsWith(matrix.os, 'macos') && 'TRUE' || '' }}
         run: node scripts/prepare-bundle.mjs --features "${{ matrix.features }}" ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
       # macOS signing + notarization, only when the Apple secrets exist (tauri-action treats an
       # empty APPLE_* value as a broken certificate, so they are never set empty). See docs/dev/macos-signing.md.
@@ -107,12 +108,28 @@ jobs:
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          CMAKE_DISABLE_FIND_PACKAGE_OpenSSL: ${{ matrix.target && 'TRUE' || '' }}
+          CMAKE_DISABLE_FIND_PACKAGE_OpenSSL: ${{ startsWith(matrix.os, 'macos') && 'TRUE' || '' }}
           # Updater artifacts (.sig) are only produced when the signing key is present.
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           HARK_VARIANT: ${{ matrix.suffix == 'apple-silicon' && 'metal' || matrix.suffix == 'intel' && 'metal' || matrix.suffix }}
         with:
           args: ${{ matrix.features != '' && format('--features {0}', matrix.features) || '' }} ${{ matrix.target && format('--target {0}', matrix.target) || '' }}
+      - name: Check the app links no Homebrew libraries
+        # Issue #4: a dylib linked against /opt/homebrew OpenSSL crashed 0.6.0 at launch on Macs without it.
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          shopt -s nullglob
+          apps=(target/release/bundle/macos/*.app target/*/release/bundle/macos/*.app)
+          [ ${#apps[@]} -gt 0 ] || { echo "::error::no .app bundle found"; exit 1; }
+          bad=0
+          while IFS= read -r -d '' f; do
+            file "$f" | grep -q 'Mach-O' || continue
+            if otool -L "$f" | tail -n +2 | grep -E '/opt/homebrew|/usr/local'; then
+              echo "::error::$f links a library outside the app and macOS"; bad=1
+            fi
+          done < <(find "${apps[@]}" -type f -print0)
+          exit $bad
       - name: Collect installers with variant suffix
         shell: bash
         run: |

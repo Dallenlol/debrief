@@ -114,7 +114,7 @@ export function CommandBar({ open, onOpenChange }: { open: boolean; onOpenChange
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 p-8 backdrop-blur-[2px]" onMouseDown={(e) => e.target === e.currentTarget && close()}>
       <div role="dialog" aria-modal="true" aria-label="Search and commands" className="rise flex w-full max-w-[640px] flex-col gap-2" onKeyDown={onKey}>
         {items.length > 0 && (
-          <ul id="cmdbar-list" role="listbox" aria-label="Results" className="glass-dark max-h-[50vh] overflow-y-auto rounded-[24px] bg-canvas-2/90 p-2">
+          <ul id="cmdbar-list" role="listbox" aria-label="Results" className="glass-dark max-h-[50vh] overflow-y-auto rounded-[24px] bg-canvas-2 p-2">
             {items.map((it, i) => (
               <li
                 key={it.id}
@@ -133,7 +133,7 @@ export function CommandBar({ open, onOpenChange }: { open: boolean; onOpenChange
             ))}
           </ul>
         )}
-        <div className="glass-dark flex h-14 items-center gap-3 rounded-full bg-canvas-2/90 pr-2 pl-5">
+        <div className="glass-dark flex h-14 items-center gap-3 rounded-full bg-canvas-2 pr-2 pl-5">
           <Search size={18} className="shrink-0 text-ink-3" aria-hidden />
           <input
             ref={inputRef}

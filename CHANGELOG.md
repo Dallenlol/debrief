@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.6.1 - 2026-12-08
 
 - **Fix: Debrief opens on Macs without Homebrew's OpenSSL** ([#4](https://github.com/Dallenlol/debrief/issues/4)). The 0.6.0 Mac app quit at launch with "Library not loaded: libssl.4.dylib": the AI library had linked the build machine's Homebrew OpenSSL, which isn't in the app. Mac builds now leave OpenSSL out (Debrief never used it), and every Mac build fails if any bundled file links a library outside the app and macOS.
 - **Fix: the Record? popup shows up for Teams calls when Teams is already open** ([#2](https://github.com/Dallenlol/debrief/issues/2)). Teams' Chat, Activity, Search and other tab windows counted as calls, so they set off popups of their own, and the call window that opened later was never treated as new. Those tabs no longer count, and each meeting window is tracked on its own, so a call window gets its popup even when other Teams windows stay open.

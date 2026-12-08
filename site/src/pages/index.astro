@@ -17,52 +17,94 @@ const faqLd = {
 ---
 
 <Base title={SITE.name} description={SITE.description} jsonLd={[faqLd]}>
-  <section style="padding: 72px 0 40px;">
-    <p class="eyebrow">Open-source meeting recorder for Windows and macOS</p>
-    <h1 style="max-width: 820px;">Record every meeting. Keep every recording on your own computer.</h1>
-    <p class="muted" style="max-width: 640px; font-size: 19px;">
-      Debrief notices when you're on a call and offers to record just that app. You see captions and running notes while it's on; afterwards you get the transcript with speaker names, the summary, a follow-up email, and answers to any question about any meeting, all from AI that runs on your machine unless you choose a cloud model with your own key. No bot. No account. Free, forever.
-    </p>
-    <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top: 8px;">
-      <a class="btn ember" href={`${base}/download/`}>Download Debrief</a>
-      <a class="btn ghost" href={SITE.repo}>View on GitHub</a>
+  <section class="hero panel grad-ember">
+    <div class="hero-copy">
+      <p class="kicker">Open-source meeting recorder for Windows and macOS</p>
+      <h1>Record every meeting. <span class="dim">Keep every recording on your own computer.</span></h1>
+      <p class="lede">Debrief offers to record when you're on a call. Afterwards you get the transcript with speaker names, the summary, a follow-up email and answers to any question, from AI that runs on your machine. No bot. No account. Free, forever.</p>
+      <div class="cta">
+        <a class="btn primary" href={`${base}/download/`} id="dl"><span class="dot" aria-hidden="true"></span><span id="dl-label">Download Debrief</span></a>
+        <a class="btn ghost" href={SITE.repo}>View on GitHub</a>
+      </div>
+      <p class="platforms">Windows (CPU or NVIDIA CUDA) &middot; macOS (Apple Silicon or Intel) &middot; MIT license</p>
     </div>
-    <p class="muted" style="font-size: 13px; margin-top: 14px;">Windows (CPU or NVIDIA CUDA) &middot; macOS (Apple Silicon or Intel) &middot; MIT license</p>
+    <div class="stage" aria-label="Debrief screenshots">
+      <img class="shot left" src={`${base}/shots/ask.jpg`} alt="Ask Debrief: questions across every meeting, answered with clickable timestamps" width="2400" height="1500" loading="eager" />
+      <img class="shot right" src={`${base}/shots/meeting.jpg`} alt="Debrief meeting page: speaker-labelled transcript, talk time per speaker, summary and chat tabs" width="2400" height="1500" loading="eager" />
+      <img class="shot center" src={`${base}/shots/session.jpg`} alt="Debrief live session view: recording timer dial, your share of the talking, highlights and live captions" width="2400" height="1500" loading="eager" fetchpriority="high" />
+    </div>
   </section>
 
-  <section class="card" style="padding: 0; overflow: hidden; margin: 24px 0 64px;">
-    <img src={`${base}/screenshot-meeting.png`} alt="Debrief meeting page: player, speaker-labelled transcript, summary and chat tabs" width="1600" height="1000" loading="eager" style="display:block; width:100%; height:auto;" />
+  <section class="story">
+    <div class="row">
+      <div class="text">
+        <p class="eyebrow">Before the call</p>
+        <h2>It notices the call. You decide.</h2>
+        <p class="muted">Debrief spots Zoom, Teams, Meet and a dozen other apps, native or in a browser tab, and only ever shows a small <b>Record?</b> popup. You pick the window, and Debrief can capture just that app's audio plus your mic. Your calendar shows what's next, and which action items are still open.</p>
+      </div>
+      <img class="frame" src={`${base}/shots/library.jpg`} alt="Debrief library: greeting with open action items and today's meetings, weekly recap, month calendar and recordings" width="2400" height="1500" loading="lazy" />
+    </div>
+    <div class="row flip">
+      <div class="text">
+        <p class="eyebrow">During the call</p>
+        <h2>Live while it happens.</h2>
+        <p class="muted">Captions land within about two seconds of each sentence and running notes keep up with what's being decided. Mark the good bits with one click, and see how much of the talking you're doing.</p>
+        <img class="bar" src={`${base}/shots/recordbar.png`} alt="Debrief floating record bar with timer, audio levels, live captions and Stop" width="1120" height="144" loading="lazy" />
+      </div>
+      <img class="frame" src={`${base}/shots/session.jpg`} alt="Debrief session view with a recording dial, highlights and live captions" width="2400" height="1500" loading="lazy" />
+    </div>
+    <div class="row">
+      <div class="text">
+        <p class="eyebrow">After the call</p>
+        <h2>Transcript, summary, answers.</h2>
+        <p class="muted">An accurate transcript with Whisper, speaker names that Debrief remembers next time, a summary from your own templates and action items you can tick off. Then ask "what did we decide about pricing?" across one meeting or all of them.</p>
+      </div>
+      <img class="frame" src={`${base}/shots/meeting.jpg`} alt="Debrief meeting page with player, talk time, speakers and a speaker-coloured transcript" width="2400" height="1500" loading="lazy" />
+    </div>
   </section>
 
-  <section style="margin-bottom: 72px;">
+  <section class="block">
     <p class="eyebrow">Why people switch from Fathom, Otter and Fireflies</p>
-    <h2>Everything they do. Nothing they know.</h2>
-    <div class="grid" style="margin-top: 24px;">
-      <div class="card"><h3>Manual by design</h3><p class="muted">Detection only shows a popup. You pick the window - and on Windows, only that app's audio - before anything records. No speaker gets named, nothing gets shared without your click.</p></div>
-      <div class="card"><h3>Live while it happens</h3><p class="muted">Open the recording during the call: captions land as people talk and running notes keep up with what's being decided.</p></div>
+    <h2>Everything they do. <span class="muted">Nothing they know.</span></h2>
+    <div class="grid features">
+      <div class="card"><h3>Manual by design</h3><p class="muted">Detection only shows a popup. You pick the window, and only that app's audio, before anything records. No speaker gets named and nothing gets shared without your click.</p></div>
       <div class="card"><h3>Speaker names that stick</h3><p class="muted">Debrief tells voices apart, spots which one is you, and after you name someone once it recognises them next time and asks you to confirm.</p></div>
       <div class="card"><h3>Fixes bad audio</h3><p class="muted">A local language model repairs garbled words, broken English and filler from bad mics and worse Wi-Fi. The raw transcript is always one click away.</p></div>
       <div class="card"><h3>Summaries from your templates</h3><p class="muted">Sales call, discovery, 1:1, standup, interview, or write your own. Regenerate any meeting with any template.</p></div>
-      <div class="card"><h3>Ask Debrief</h3><p class="muted">"What did we decide about pricing?" across one meeting or your whole library, answered with timestamps you can click to hear the moment.</p></div>
-      <div class="card"><h3>Yours to move</h3><p class="muted">Folders, tags, search, clips, .txt/.srt/.md export, a drafted follow-up email, share links on your network, and <code>.debrief</code> bundles you can import on another computer. Import old recordings too.</p></div>
+      <div class="card"><h3>Ask Debrief</h3><p class="muted">Questions across one meeting or your whole library, answered with timestamps you can click to hear the moment.</p></div>
+      <div class="card"><h3>Yours to move</h3><p class="muted">Folders, tags, search, clips, .txt/.srt/.md export, a drafted follow-up email, share links on your network, and <code>.debrief</code> bundles for another computer. Import old recordings too.</p></div>
     </div>
   </section>
 
-  <section style="margin-bottom: 72px;">
+  <section class="block privacy panel">
+    <div>
+      <p class="eyebrow">Privacy</p>
+      <h2>What leaves your computer?</h2>
+      <p class="muted">Debrief has no servers of its own, so there is nothing of yours on our side to leak, sell or train on.</p>
+      <a class="btn ghost" href={`${base}/privacy/`}>Read the privacy model</a>
+    </div>
+    <dl>
+      <div><dt>Your audio</dt><dd class="numeral">Never</dd></div>
+      <div><dt>Transcripts and summaries</dt><dd class="numeral">Never</dd><p class="muted">Unless you add your own Claude, OpenAI or OpenRouter key. Then transcript text, never audio, goes to that provider.</p></div>
+      <div><dt>Network calls</dt><dd class="small">Model downloads you ask for, an update check you can turn off, calendar links and a webhook you set up.</dd></div>
+    </dl>
+  </section>
+
+  <section class="block">
     <p class="eyebrow">How it works</p>
     <h2>Three things happen, on your machine by default.</h2>
-    <div class="grid" style="margin-top: 24px;">
-      <div><h3>1. Record</h3><p class="muted">Your microphone and the meeting app's audio are captured as separate tracks, plus optional screen video, written to disk continuously and finished automatically if anything crashes.</p></div>
-      <div><h3>2. Transcribe</h3><p class="muted">whisper.cpp turns speech into text with live captions during the call and a high-quality pass after. pyannote and TitaNet identify who spoke, across all your cores, in parallel with the transcript.</p></div>
-      <div><h3>3. Understand</h3><p class="muted">llama.cpp runs Qwen3 (1.7B to 8B depending on your hardware) for cleanup, summaries and chat. Or point Debrief at Ollama or LM Studio, or use Claude, OpenAI or OpenRouter with your own key.</p></div>
+    <div class="grid steps">
+      <div class="card"><div class="numeral n">01</div><h3>Record</h3><p class="muted">Your microphone and the meeting app's audio are captured as separate tracks, plus optional screen video, written to disk continuously and finished automatically if anything crashes.</p></div>
+      <div class="card"><div class="numeral n">02</div><h3>Transcribe</h3><p class="muted">whisper.cpp turns speech into text with live captions during the call and a high-quality pass after. pyannote and TitaNet identify who spoke, in parallel with the transcript.</p></div>
+      <div class="card"><div class="numeral n">03</div><h3>Understand</h3><p class="muted">llama.cpp runs Qwen3 (1.7B to 8B depending on your hardware) for cleanup, summaries and chat. Or point Debrief at Ollama or LM Studio, or use Claude, OpenAI or OpenRouter with your own key.</p></div>
     </div>
   </section>
 
-  <section style="margin-bottom: 72px;">
+  <section class="block">
     <p class="eyebrow">Compare</p>
     <h2>Debrief vs cloud meeting recorders</h2>
     <table>
-      <thead><tr><th></th><th>Debrief</th><th>Fathom</th><th>Otter</th><th>Fireflies</th></tr></thead>
+      <thead><tr><th scope="col"><span class="sr">Feature</span></th><th scope="col">Debrief</th><th scope="col">Fathom</th><th scope="col">Otter</th><th scope="col">Fireflies</th></tr></thead>
       <tbody>
         <tr><td>Price</td><td class="yes">Free, open source</td><td>Free tier + paid</td><td>Free tier + paid</td><td>Free tier + paid</td></tr>
         <tr><td>Recordings stay on your device</td><td class="yes">Yes</td><td class="no">Cloud</td><td class="no">Cloud</td><td class="no">Cloud</td></tr>
@@ -72,19 +114,84 @@ const faqLd = {
         <tr><td>Account required</td><td class="yes">No</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
       </tbody>
     </table>
-    <p class="muted" style="font-size: 13px; margin-top: 10px;">Competitor details from their public websites as of September 2026; check their sites for current plans. Fathom, Otter.ai and Fireflies.ai are trademarks of their owners; Debrief is not affiliated with them. <a href={`${base}/compare/`}>Full comparison</a>.</p>
+    <p class="muted fine">Competitor details from their public websites as of September 2026; check their sites for current plans. Fathom, Otter.ai and Fireflies.ai are trademarks of their owners; Debrief is not affiliated with them. <a href={`${base}/compare/`}>Full comparison</a>.</p>
   </section>
 
-  <section style="margin-bottom: 40px;">
-    <p class="eyebrow">Questions</p>
-    <h2>FAQ</h2>
-    {faq.map(([q, a]) => <details><summary>{q}</summary><p class="muted" style="margin-top: 8px;">{a}</p></details>)}
-    <p style="margin-top: 16px;"><a href={`${base}/faq/`}>More questions</a></p>
+  <section class="block faq">
+    <div>
+      <p class="eyebrow">Questions</p>
+      <h2>FAQ</h2>
+      <p><a href={`${base}/faq/`}>More questions</a></p>
+    </div>
+    <div>
+      {faq.map(([q, a]) => <details><summary>{q}</summary><p class="muted" style="margin-top: 10px;">{a}</p></details>)}
+    </div>
   </section>
 
-  <section class="card" style="text-align:center; padding: 48px 24px;">
-    <h2>Your meetings. Your computer. Your call.</h2>
-    <p class="muted">Install in a minute. Delete in a second. Nothing left behind anywhere else.</p>
-    <a class="btn ember" href={`${base}/download/`}>Download Debrief {SITE.version}</a>
+  <section class="block final panel grad-ember">
+    <h2>Your meetings. Your computer. <span class="dim">Your call.</span></h2>
+    <p>Install in a minute. Delete in a second. Nothing left behind anywhere else.</p>
+    <a class="btn primary" href={`${base}/download/`}><span class="dot" aria-hidden="true"></span>Download Debrief {SITE.version}</a>
   </section>
 </Base>
+
+<script is:inline>
+  // Name the visitor's platform on the main button; the link still goes to the page with every build.
+  (function () {
+    var p = ((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "").toLowerCase();
+    var label = document.getElementById("dl-label");
+    if (!label) return;
+    if (p.indexOf("mac") !== -1) label.textContent = "Download for macOS";
+    else if (p.indexOf("win") !== -1) label.textContent = "Download for Windows";
+  })();
+</script>
+
+<style>
+  .hero { position: relative; margin-top: 8px; padding: 72px 64px 0; }
+  .hero-copy { max-width: 860px; position: relative; z-index: 2; }
+  .kicker { font-size: 14px; font-weight: 500; color: rgb(255 255 255 / .72); margin-bottom: 18px; }
+  .lede { max-width: 620px; font-size: 19px; line-height: 1.55; color: rgb(255 255 255 / .82); }
+  .cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
+  .platforms { font-size: 13px; color: rgb(255 255 255 / .65); margin-top: 16px; }
+  .stage { position: relative; height: 470px; margin-top: 56px; }
+  .shot { position: absolute; height: auto; border-radius: 18px; box-shadow: 0 40px 80px -30px rgb(0 0 0 / .7), 0 0 0 1px rgb(255 255 255 / .1); }
+  .shot.center { width: 62%; left: 19%; top: 0; z-index: 3; }
+  .shot.left { width: 44%; left: -2%; top: 70px; transform: rotate(-6deg); z-index: 1; opacity: .9; }
+  .shot.right { width: 44%; right: -2%; top: 70px; transform: rotate(6deg); z-index: 1; opacity: .9; }
+
+  .story { margin-top: 120px; display: flex; flex-direction: column; gap: 112px; }
+  .row { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; align-items: center; }
+  .row.flip { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .row.flip .text { order: 2; }
+  .row .muted b { color: var(--ink); }
+  .frame { width: 100%; height: auto; border-radius: 20px; box-shadow: 0 30px 70px -30px rgb(0 0 0 / .8), 0 0 0 1px rgb(255 255 255 / .08); }
+  .bar { width: 100%; max-width: 480px; height: auto; margin-top: 12px; filter: drop-shadow(0 20px 30px rgb(0 0 0 / .5)); }
+
+  .block { margin-top: 120px; }
+  .features, .steps { margin-top: 28px; }
+  .features { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  @media (max-width: 900px) { .features { grid-template-columns: 1fr; } }
+  .steps .n { font-size: 44px; color: var(--ember-2); margin-bottom: 18px; }
+  .privacy { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 48px; padding: 56px; background: #000; box-shadow: inset 0 0 0 1px var(--line); }
+  .privacy dl { margin: 0; display: flex; flex-direction: column; gap: 26px; }
+  .privacy dt { font-size: 14px; color: var(--ink-3); margin-bottom: 6px; }
+  .privacy dd { margin: 0; font-size: 44px; }
+  .privacy dd.small { font-size: 17px; line-height: 1.5; color: var(--ink-2); font-weight: 400; letter-spacing: 0; }
+  .privacy dl p { margin: 8px 0 0; font-size: 14px; }
+  .fine { font-size: 13px; margin-top: 12px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .faq { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 48px; }
+  .faq a { color: var(--ember-2); }
+  .final { text-align: center; padding: 80px 32px; }
+  .final p { color: rgb(255 255 255 / .8); font-size: 18px; }
+
+  @media (max-width: 900px) {
+    .hero { padding: 48px 28px 0; }
+    .stage { height: auto; margin-top: 40px; }
+    .shot.left, .shot.right { display: none; }
+    .shot.center { position: static; width: 100%; border-radius: 14px 14px 0 0; }
+    .row, .row.flip, .privacy, .faq { grid-template-columns: 1fr; gap: 28px; }
+    .row.flip .text { order: 0; }
+    .privacy { padding: 32px; }
+  }
+</style>

@@ -1,12 +1,13 @@
 # Changelog
 
-## Unreleased
+## 0.6.0 - 2026-12-08
 
 - **New look.** A darker, bolder interface: one heavy grotesk (Geist) with big tabular timers, black panels, white round controls and an ember gradient for anything that records; Ask Debrief gets a blue one. The wide sidebar is now a slim rail with a big record button. Each speaker keeps one colour across the transcript, talk time and speakers panel (they used to disagree).
 - **Session view.** A full-screen view of the recording in progress: a dial with a sweeping second hand and an hour track, your share of the talking, time since the last highlight, live captions, and pause / highlight / stop. Open it from the timer under the record button or from the meeting page.
 - **Home screen.** Today's meetings, open action items from every summary (tick them off here or on the meeting page), a weekly recap (hours in meetings, how much you talked, items done, busiest day) and a month calendar whose days fill with the time recorded; click a day to filter.
 - **Command bar.** Ctrl/Cmd+K, or the search button in the rail: jump to a meeting, a line in any transcript, or an action.
 - **Attendees** show as initials on every recording.
+- **Fix: record bar and call popup on a Mac.** They are transparent windows, which macOS only allows with Tauri's private-API switch; it is now on, so the pill no longer sits on an opaque rectangle.
 - **Website** redesigned to match, with current screenshots and a new share image. The site's leftover "H" mark is now the Debrief D.
 
 ## 0.5.0 - 2026-11-16

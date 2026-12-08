@@ -57,3 +57,10 @@ export function appLabel(app: string | null | undefined): string {
   if (!app) return "Recording";
   return APP_LABELS[app] ?? app;
 }
+
+/** Coarse total for stats: 45 min -> "45m", 126 min -> "2h 6m". */
+export function fmtHours(ms: number): string {
+  const mins = Math.round(Math.max(0, ms) / 60_000);
+  const h = Math.floor(mins / 60);
+  return h > 0 ? `${h}h ${mins % 60}m` : `${mins}m`;
+}

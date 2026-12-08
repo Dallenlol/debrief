@@ -116,17 +116,17 @@ export const Player = forwardRef<PlayerHandle, PlayerProps>(function Player({ au
     <div className={cn("flex flex-col gap-3", className)}>
       <audio ref={audioRef} src={audioSrc} preload="metadata" onError={() => setAudioFailed(true)} />
       {video ? (
-        <video ref={videoRef} src={videoSrc} muted={!videoLeads} playsInline preload="auto" className="aspect-video w-full rounded-lg bg-black shadow-card" onClick={toggle} />
+        <video ref={videoRef} src={videoSrc} muted={!videoLeads} playsInline preload="auto" className="aspect-video w-full rounded-lg bg-black" onClick={toggle} />
       ) : (
         <>
-          <div className="flex h-24 items-end justify-center gap-[3px] rounded-lg bg-canvas-2 px-4 pb-4" aria-hidden>
+          <div className="flex h-28 items-center justify-center gap-[3px] rounded-lg bg-canvas-2 px-5" aria-hidden>
             {Array.from({ length: 64 }).map((_, i) => {
               const seed = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
               const active = duration ? (i / 64) * duration <= time : false;
               return (
                 <span
                   key={i}
-                  className={cn("w-1 rounded-full transition-colors", active ? "bg-ember" : "bg-line-2")}
+                  className={cn("w-1 rounded-full transition-colors duration-300", active ? "bg-gradient-to-t from-ember to-amber" : "bg-line-2")}
                   style={{ height: `${20 + seed * 60}%` }}
                 />
               );
@@ -150,32 +150,32 @@ export const Player = forwardRef<PlayerHandle, PlayerProps>(function Player({ au
             toggle();
           }
         }}
-        className="focus-ring group relative h-2 cursor-pointer rounded-full bg-line"
+        className="focus-ring group relative h-1.5 cursor-pointer rounded-full bg-line"
         onClick={scrub}
       >
-        <div className="absolute inset-y-0 left-0 rounded-full bg-ink" style={{ width: `${pct}%` }} />
+        <div className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-ember-2 to-ember" style={{ width: `${pct}%` }} />
         {highlights.map((h) => (
           <span
             key={h}
             title={`Highlight at ${fmtDuration(h)}`}
-            className="absolute top-1/2 h-3 w-1 -translate-y-1/2 rounded-full bg-amber"
+            className="absolute top-1/2 h-3.5 w-1 -translate-y-1/2 rounded-full bg-ink"
             style={{ left: `${duration ? (h / duration) * 100 : 0}%` }}
           />
         ))}
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-3">
         <Button variant="ghost" size="iconSm" onClick={() => skip(-10)} title="Back 10 s" aria-label="Back 10 seconds">
           <RotateCcw size={16} />
         </Button>
-        <Button variant="primary" size="icon" onClick={toggle} title={playing ? "Pause" : "Play"} aria-label={playing ? "Pause" : "Play"}>
-          {playing ? <Pause size={16} /> : <Play size={16} className="translate-x-px" />}
+        <Button variant="primary" size="iconLg" onClick={toggle} title={playing ? "Pause" : "Play"} aria-label={playing ? "Pause" : "Play"}>
+          {playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="translate-x-px" />}
         </Button>
         <Button variant="ghost" size="iconSm" onClick={() => skip(10)} title="Forward 10 s" aria-label="Forward 10 seconds">
           <RotateCw size={16} />
         </Button>
-        <span className="ml-2 font-mono text-[12px] tabular-nums text-ink-2">
-          {fmtDuration(time)} <span className="text-ink-3">/ {fmtDuration(duration)}</span>
+        <span className="numeral ml-auto text-[22px]">
+          {fmtDuration(time)} <span className="text-[14px] font-medium tracking-normal text-ink-3">/ {fmtDuration(duration)}</span>
         </span>
       </div>
     </div>

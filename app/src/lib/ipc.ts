@@ -2,11 +2,11 @@
 // rest of the UI never touches Tauri APIs directly.
 import { invoke as tauriInvoke } from "@tauri-apps/api/core";
 import { listen as tauriListen, type UnlistenFn } from "@tauri-apps/api/event";
-import { isMock, mockInvoke } from "./mock";
+import { isMock, mockInvoke, mockListen } from "./mock";
 
 // Outside Tauri (plain `pnpm dev` in a browser) fall back to sample data so the UI can be developed and screenshotted.
 const invoke: typeof tauriInvoke = isMock ? (mockInvoke as typeof tauriInvoke) : tauriInvoke;
-const listen: typeof tauriListen = isMock ? (async () => () => {}) as typeof tauriListen : tauriListen;
+const listen: typeof tauriListen = isMock ? (mockListen as unknown as typeof tauriListen) : tauriListen;
 
 export type MeetingStatus = "recording" | "processing" | "ready" | "failed";
 

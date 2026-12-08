@@ -6,6 +6,7 @@ import { cmd } from "@/lib/ipc";
 import { installTheme } from "@/lib/theme";
 import { AskPage } from "@/routes/Ask";
 import { Library } from "@/routes/Library";
+import { LivePage } from "@/routes/Live";
 import { MeetingPage } from "@/routes/Meeting";
 import { Onboarding } from "@/routes/Onboarding";
 import { SettingsPage } from "@/routes/Settings";
@@ -41,6 +42,7 @@ function MainApp() {
             { index: true, element: <Library /> },
             { path: "meeting/:id", element: <MeetingPage /> },
             { path: "ask", element: <AskPage /> },
+            { path: "live", element: <LivePage /> },
             { path: "settings", element: <SettingsPage /> },
           ],
         },

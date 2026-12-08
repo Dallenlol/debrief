@@ -1,14 +1,12 @@
 @import "tailwindcss";
-@import "@fontsource-variable/manrope";
-@import "@fontsource/instrument-serif";
-@import "@fontsource/instrument-serif/400-italic.css";
+@import "@fontsource-variable/geist";
 @import "@fontsource-variable/jetbrains-mono";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
 
   --color-canvas: var(--canvas);
@@ -27,56 +25,102 @@
   --color-moss-soft: var(--moss-soft);
   --color-amber: var(--amber);
   --color-amber-soft: var(--amber-soft);
+  --color-sky: var(--sky);
+  --color-violet: var(--violet);
 
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 20px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-xl: 28px;
 
-  --shadow-card: 0 1px 2px rgb(var(--shade) / 0.04), 0 8px 24px -12px rgb(var(--shade) / 0.12);
-  --shadow-float: 0 2px 6px rgb(var(--shade) / 0.08), 0 24px 48px -16px rgb(var(--shade) / 0.28);
+  --shadow-card: 0 1px 0 rgb(var(--shade) / 0.04), 0 10px 30px -18px rgb(var(--shade) / 0.35);
+  --shadow-float: 0 2px 8px rgb(var(--shade) / 0.12), 0 30px 60px -20px rgb(var(--shade) / 0.5);
 }
 
+/* Light: warm paper white, black ink. The gradients carry the colour. */
 :root {
-  --canvas: oklch(0.985 0.006 80);
-  --canvas-2: oklch(0.965 0.008 80);
-  --canvas-3: oklch(0.935 0.01 80);
-  --ink: oklch(0.2 0.01 60);
-  --ink-2: oklch(0.45 0.012 60);
-  --ink-3: oklch(0.53 0.012 60);
-  --line: oklch(0.9 0.008 80);
-  --line-2: oklch(0.84 0.01 80);
-  --ember: oklch(0.57 0.2 32);
-  --ember-2: oklch(0.51 0.2 32);
+  --canvas: oklch(0.985 0.003 60);
+  --canvas-2: oklch(0.962 0.004 60);
+  --canvas-3: oklch(0.928 0.005 60);
+  --ink: oklch(0.17 0.006 40);
+  --ink-2: oklch(0.42 0.008 40);
+  --ink-3: oklch(0.52 0.008 40);
+  --line: oklch(0.91 0.005 60);
+  --line-2: oklch(0.85 0.006 60);
+  --ember: oklch(0.6 0.215 36);
+  --ember-2: oklch(0.54 0.21 34);
   --on-ember: oklch(0.995 0 0);
-  --ember-soft: oklch(0.95 0.035 32);
-  --moss: oklch(0.5 0.12 150);
-  --moss-soft: oklch(0.95 0.035 150);
-  --amber: oklch(0.7 0.15 75);
-  --amber-soft: oklch(0.96 0.05 85);
-  --shade: 20 18 16;
+  --ember-soft: oklch(0.95 0.04 45);
+  --moss: oklch(0.52 0.13 152);
+  --moss-soft: oklch(0.95 0.04 152);
+  --amber: oklch(0.6 0.14 70);
+  --amber-soft: oklch(0.95 0.05 85);
+  --sky: oklch(0.52 0.18 255);
+  --violet: oklch(0.52 0.19 300);
+  --shade: 30 12 8;
   color-scheme: light;
 }
 
-/* Dark is a neutral charcoal with a faint cool cast; a warm hue here reads as brown. */
+/* Dark: near-black panels, like the reference's "Sessions" sheet. */
 .dark {
-  --canvas: oklch(0.175 0.005 265);
-  --canvas-2: oklch(0.215 0.006 265);
-  --canvas-3: oklch(0.265 0.007 265);
-  --ink: oklch(0.95 0.003 265);
-  --ink-2: oklch(0.73 0.006 265);
-  --ink-3: oklch(0.64 0.006 265);
-  --line: oklch(0.28 0.006 265);
-  --line-2: oklch(0.35 0.008 265);
-  --ember: oklch(0.7 0.19 32);
-  --ember-2: oklch(0.76 0.18 32);
-  --ember-soft: oklch(0.3 0.06 32);
-  --on-ember: oklch(0.175 0.005 265);
-  --moss: oklch(0.72 0.12 150);
-  --moss-soft: oklch(0.28 0.05 150);
-  --amber: oklch(0.8 0.14 80);
+  --canvas: oklch(0.135 0.004 30);
+  --canvas-2: oklch(0.185 0.005 30);
+  --canvas-3: oklch(0.235 0.006 30);
+  --ink: oklch(0.97 0.004 60);
+  --ink-2: oklch(0.79 0.006 60);
+  --ink-3: oklch(0.64 0.007 60);
+  --line: oklch(0.25 0.006 30);
+  --line-2: oklch(0.32 0.008 30);
+  --ember: oklch(0.7 0.19 42);
+  --ember-2: oklch(0.76 0.17 50);
+  --ember-soft: oklch(0.28 0.08 38);
+  --on-ember: oklch(0.995 0 0);
+  --moss: oklch(0.76 0.14 152);
+  --moss-soft: oklch(0.27 0.05 152);
+  --amber: oklch(0.83 0.14 82);
   --amber-soft: oklch(0.3 0.06 80);
+  --sky: oklch(0.74 0.14 245);
+  --violet: oklch(0.74 0.14 300);
   --shade: 0 0 0;
   color-scheme: dark;
+}
+
+/* Signature gradients. Ember = recording and meetings; ocean = the AI. */
+.grad-ember {
+  color: white;
+  background:
+    radial-gradient(120% 90% at 85% 115%, oklch(0.8 0.17 62 / 0.95) 0%, transparent 60%),
+    linear-gradient(165deg, oklch(0.2 0.07 25) 0%, oklch(0.36 0.15 28) 32%, oklch(0.56 0.21 34) 68%, oklch(0.72 0.19 52) 100%);
+}
+.grad-ocean {
+  color: white;
+  background:
+    radial-gradient(110% 80% at 80% 120%, oklch(0.78 0.14 230 / 0.9) 0%, transparent 60%),
+    linear-gradient(170deg, oklch(0.16 0.06 265) 0%, oklch(0.3 0.15 262) 40%, oklch(0.5 0.21 258) 78%, oklch(0.66 0.16 240) 100%);
+}
+/* Frosted control for use on a gradient. */
+.glass {
+  background: rgb(255 255 255 / 0.14);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+}
+.glass-dark {
+  background: color-mix(in oklch, var(--canvas-2) 72%, transparent);
+  box-shadow: inset 0 0 0 1px var(--line), 0 20px 40px -24px rgb(var(--shade) / 0.6);
+  backdrop-filter: blur(20px) saturate(1.3);
+  -webkit-backdrop-filter: blur(20px) saturate(1.3);
+}
+
+.font-display {
+  font-weight: 620;
+  letter-spacing: -0.035em;
+}
+/* Big timers: heavy, tight, tabular so they don't jitter as they tick. */
+.numeral {
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 
 html,
@@ -109,17 +153,6 @@ body.transparent {
 
 * {
   caret-color: var(--ember);
-}
-
-/* Subtle paper grain on the canvas. */
-.grain::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0.35;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  z-index: 0;
 }
 
 /* Scrollbars */

@@ -58,13 +58,13 @@ export function LiveTranscript({ finals, partial }: { finals: Caption[]; partial
       <ol className="flex flex-col gap-1.5">
         {finals.map((c, i) => (
           <li key={`${c.start_ms}-${i}`} className="flex items-baseline gap-3">
-            <span className="w-12 shrink-0 font-mono text-[11px] text-ink-3">{fmtDuration(c.start_ms)}</span>
+            <span className="w-12 shrink-0 text-[12px] font-medium tabular-nums text-ink-3">{fmtDuration(c.start_ms)}</span>
             <span className="text-[14px] leading-relaxed text-ink">{c.text}</span>
           </li>
         ))}
         {partial && (
           <li className="flex items-baseline gap-3" aria-live="polite">
-            <span className="w-12 shrink-0 font-mono text-[11px] text-ink-3">{fmtDuration(partial.start_ms)}</span>
+            <span className="w-12 shrink-0 text-[12px] font-medium tabular-nums text-ink-3">{fmtDuration(partial.start_ms)}</span>
             <span className="text-[14px] leading-relaxed text-ink-2 italic">{partial.text}</span>
           </li>
         )}
@@ -84,7 +84,7 @@ export function LiveNotes({ notes, updatedMs }: { notes: string; updatedMs: numb
   }
   return (
     <div>
-      <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-ember-soft px-2.5 py-0.5 text-[11px] font-semibold text-ember">
+      <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-ember-soft px-3 py-1 text-[12px] font-semibold text-ember">
         <Radio size={12} /> Live notes{updatedMs != null ? ` - as of ${fmtDuration(updatedMs)}` : ""}
       </div>
       <Markdown text={notes} />

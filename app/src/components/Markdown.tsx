@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react";
+import { actionKey, setActionDone, useActionOverrides } from "@/lib/actions";
 import { cn } from "@/lib/cn";
 
 /** Parse `m:ss` / `h:mm:ss` to ms; null if not a timestamp. */
@@ -32,7 +33,7 @@ export function renderInline(text: string, onSeek?: (ms: number, label: string) 
             key={k++}
             type="button"
             onClick={() => onSeek(ms, inner)}
-            className="mx-0.5 inline-flex items-center rounded bg-ember-soft px-1.5 font-mono text-[11px] font-medium text-ember hover:bg-ember/20"
+            className="mx-0.5 inline-flex items-center rounded-full bg-ember-soft px-2 text-[11px] font-semibold tabular-nums text-ember hover:bg-ember hover:text-on-ember"
             title={inner}
           >
             {stamp}
@@ -47,7 +48,9 @@ export function renderInline(text: string, onSeek?: (ms: number, label: string) 
 }
 
 /** Tiny markdown renderer: #/##/### headings, bullet lists (incl. [ ] tasks), paragraphs. */
-export function Markdown({ text, onSeek, className }: { text: string; onSeek?: (ms: number, label: string) => void; className?: string }) {
+/** With `meetingId`, task items become checkboxes whose ticks are remembered (see lib/actions). */
+export function Markdown({ text, onSeek, className, meetingId }: { text: string; onSeek?: (ms: number, label: string) => void; className?: string; meetingId?: string }) {
+  const overrides = useActionOverrides();
   const lines = text.replace(/\r/g, "").split("\n");
   const blocks: ReactNode[] = [];
   let list: ReactNode[] = [];
@@ -66,7 +69,7 @@ export function Markdown({ text, onSeek, className }: { text: string; onSeek?: (
       flushList();
       const level = h[1].length;
       blocks.push(
-        <h3 key={k++} className={cn("mt-4 mb-1 font-semibold text-ink first:mt-0", level === 1 ? "text-[16px]" : "text-[11px] tracking-[0.12em] text-ink-3 uppercase")}>
+        <h3 key={k++} className={cn("mt-4 mb-1 font-semibold text-ink first:mt-0", level === 1 ? "text-[16px]" : "text-[15px] tracking-[-0.01em]")}>
           {h[2].replace(/:$/, "")}
         </h3>,
       );
@@ -80,12 +83,27 @@ export function Markdown({ text, onSeek, className }: { text: string; onSeek?: (
         task = true;
         body = body.replace(/^\[x\]\s*/i, "");
       }
+      const key = meetingId && task !== null ? actionKey(meetingId, body) : null;
+      const done = key ? (overrides[key] ?? task) : task;
       list.push(
-        <li key={k++} className="flex gap-2 text-[14px] leading-6 text-ink/90">
-          <span className="mt-[9px] shrink-0">
-            {task === null ? <span className="block h-1.5 w-1.5 rounded-full bg-line-2" /> : <span className={cn("block h-3 w-3 rounded-[3px] border", task ? "border-moss bg-moss" : "border-line-2")} />}
-          </span>
-          <span>{renderInline(body, onSeek)}</span>
+        <li key={k++} className="flex gap-2.5 text-[14px] leading-6 text-ink/90">
+          {key ? (
+            <button
+              type="button"
+              role="checkbox"
+              aria-checked={!!done}
+              aria-label={`Mark "${body}" ${done ? "not done" : "done"}`}
+              onClick={() => setActionDone(key, !done)}
+              className={cn("focus-ring mt-[4px] grid h-4 w-4 shrink-0 place-items-center rounded-full border transition-colors", done ? "border-ember bg-ember text-on-ember" : "border-line-2 hover:border-ember")}
+            >
+              {done && <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 12l5 5 9-10" /></svg>}
+            </button>
+          ) : (
+            <span className="mt-[9px] shrink-0">
+              {task === null ? <span className="block h-1.5 w-1.5 rounded-full bg-line-2" /> : <span className={cn("block h-3 w-3 rounded-full border", task ? "border-ember bg-ember" : "border-line-2")} />}
+            </span>
+          )}
+          <span className={cn(done && key && "text-ink-3 line-through decoration-line-2")}>{renderInline(body, onSeek)}</span>
         </li>,
       );
     } else if (line.trim() === "") {

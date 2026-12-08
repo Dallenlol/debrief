@@ -9,6 +9,7 @@
 - **Attendees** show as initials on every recording.
 - **Fix: Debrief opens on a Mac.** The 0.5.0 Mac app quit at launch ("Debrief cannot be opened because of a problem"): its speech and AI libraries are bundled in `Contents/Resources`, but the app and the speaker-detection helper were never told to look there. macOS builds now carry that search path.
 - **Fix: the window no longer freezes on a Mac** while the microphone meters run (onboarding and Settings) or while the microphone prompt waits for an answer. Level sampling and device listing ran on the window's own thread; they now run in the background.
+- **Fix: the record picker and record bar stay clear of the Dock and menu bar.** They were placed against the whole screen (minus a fixed allowance for the Windows taskbar), so on a Mac the Dock covered the Record button. They now use the screen's work area on every system.
 - **Fix: record bar and call popup on a Mac.** They are transparent windows, which macOS only allows with Tauri's private-API switch; it is now on, so the pill no longer sits on an opaque rectangle.
 - **Website** redesigned to match, with current screenshots and a new share image. The site's leftover "H" mark is now the Debrief D.
 

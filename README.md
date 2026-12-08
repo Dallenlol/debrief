@@ -78,11 +78,15 @@ Debrief is a native Rust app built with [Tauri](https://tauri.app), not Electron
 
 ## Install
 
-Download an installer from [Releases](https://github.com/Dallenlol/debrief/releases):
+**macOS** (Apple Silicon or Intel), one line in Terminal:
 
-- **Windows, NVIDIA GPU:** the CUDA build (several times faster).
-- **Windows, any PC:** the CPU build.
-- **macOS:** Apple Silicon or Intel.
+```bash
+curl -fsSL https://raw.githubusercontent.com/Dallenlol/debrief/main/install-mac.sh | bash
+```
+
+It downloads the latest release for your Mac, checks it against the release's SHA-256 list, puts Debrief in Applications and opens it. Debrief is not notarized yet, so a `.dmg` downloaded in a browser is blocked by macOS; the script clears that for you. ([Read the script](install-mac.sh).)
+
+**Windows:** download an installer from [Releases](https://github.com/Dallenlol/debrief/releases/latest), the CUDA build if you have an NVIDIA graphics card (several times faster), the CPU build otherwise. SmartScreen warns because the installer is not code-signed yet: choose **More info > Run anyway**.
 
 More detail in [docs/install.md](docs/install.md) and [Models and hardware](docs/models.md).
 

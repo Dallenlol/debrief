@@ -36,15 +36,17 @@ fn monitor_rect_for_hwnd(_hwnd: isize) -> Option<(i32, i32, u32, u32)> {
     None
 }
 
-/// Place `w` at a screen corner of the monitor the main window is on (or primary).
+/// Place `w` at a work-area corner of the monitor the main window is on (or primary).
 fn place(w: &WebviewWindow, bottom: bool, right: bool) {
     let monitor = w.current_monitor().ok().flatten().or_else(|| w.primary_monitor().ok().flatten());
     let Some(m) = monitor else { return };
     let Ok(size) = w.outer_size() else { return };
-    let ms = m.size();
-    let mp = m.position();
-    let x = if right { mp.x + ms.width as i32 - size.width as i32 - MARGIN } else { mp.x + MARGIN };
-    let y = if bottom { mp.y + ms.height as i32 - size.height as i32 - MARGIN - 48 } else { mp.y + MARGIN };
+    // Work area, not the whole screen: keeps the window clear of the macOS menu bar and Dock
+    // and the Windows taskbar, wherever and however big they are.
+    let wa = m.work_area();
+    let (ap, asz) = (wa.position, wa.size);
+    let x = if right { ap.x + asz.width as i32 - size.width as i32 - MARGIN } else { ap.x + MARGIN };
+    let y = if bottom { ap.y + asz.height as i32 - size.height as i32 - MARGIN } else { ap.y + MARGIN };
     let _ = w.set_position(PhysicalPosition::new(x, y));
 }
 

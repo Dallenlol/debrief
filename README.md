@@ -9,9 +9,11 @@
 ![Built with Rust and Tauri](https://img.shields.io/badge/built%20with-Rust%20%2B%20Tauri-orange)
 [![GitHub stars](https://img.shields.io/github/stars/Dallenlol/debrief?style=social)](https://github.com/Dallenlol/debrief/stargazers)
 
+**[Website](https://dallenlol.github.io/debrief/) · [Download for Windows and macOS](https://github.com/Dallenlol/debrief/releases/latest) · [Compare with Fathom, Otter and Fireflies](https://dallenlol.github.io/debrief/compare/) · [FAQ](https://dallenlol.github.io/debrief/faq/)**
+
 Debrief is a desktop app for Windows and macOS. It notices when you're in a call and offers a **Record** button. It never records on its own, and no bot joins your meeting. It captures your mic plus the meeting app's audio (and the screen if you want), transcribes with [Whisper](https://github.com/ggerganov/whisper.cpp), works out who said what, and writes the summary with a local language model ([llama.cpp](https://github.com/ggerganov/llama.cpp)) or your own Claude, OpenAI or OpenRouter key. No account, no subscription, and nothing uploaded unless you add a cloud AI key.
 
-![Debrief meeting page: speaker-labelled transcript, summary and Ask Debrief chat](docs/img/meeting.png)
+![Debrief AI meeting recorder: meeting page with speaker-labelled transcript, talk time per speaker, summary and Ask Debrief chat](docs/img/meeting.png)
 
 ## Why Debrief
 
@@ -39,6 +41,11 @@ Debrief is a desktop app for Windows and macOS. It notices when you're in a call
 - **Speaker diarization** (who spoke when) that remembers voices. Name someone once and Debrief suggests them next time. Names can also come from your calendar, from the name labels on video tiles (Windows OCR, Apple Vision on a Mac) and, on Windows, from the meeting window's participant list.
 - **Imports** existing audio and video files: phone voice memos, old Zoom recordings.
 
+**While the call runs**
+- **Session view:** a full-screen recording dial with your share of the talking, time since your last highlight and live captions. A floating record bar shows the timer, audio levels and captions over any app.
+
+![Debrief live session view: recording timer dial, talk share, highlights and live captions](docs/img/session.jpg)
+
 **AI meeting notes and search**
 - **Summaries** from editable templates: general, sales call, client discovery, 1:1, standup, interview. Meetings title themselves.
 - **Ask Debrief:** ask about one meeting or your whole library and get answers with clickable timestamps (hybrid keyword + semantic search).
@@ -51,7 +58,14 @@ Debrief is a desktop app for Windows and macOS. It notices when you're in a call
 - An opt-in **webhook** sends finished meetings to Zapier, n8n, Make or your own script.
 - Folders, tags, highlights, clips and talk-time stats.
 
-![Debrief library with folders, tags and search](docs/img/library.png)
+**Your week at a glance**
+- **Home screen** with today's meetings from your calendar, **open action items** from every summary (tick them off) and a weekly recap: hours in meetings, how much you talked, busiest day.
+- **Month calendar** where each day fills with the time recorded; click a day to see its meetings.
+- **Command bar** (Ctrl/Cmd+K) to jump to any meeting, any line of any transcript, or any action.
+
+![Debrief library: open action items, today's meetings, weekly recap, month calendar and recordings with attendees](docs/img/library.png)
+
+![Ask Debrief: questions across every meeting, answered with clickable timestamps](docs/img/ask.png)
 
 ## Lightweight by design
 

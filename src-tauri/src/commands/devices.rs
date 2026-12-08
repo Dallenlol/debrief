@@ -1,4 +1,5 @@
 use hark_capture::AudioDevice;
+use super::CmdResult;
 use crate::state::AppState;
 use serde::Serialize;
 use tauri::State;
@@ -9,15 +10,24 @@ pub struct AudioDevices {
     pub outputs: Vec<AudioDevice>,
 }
 
+// Async + spawn_blocking: Tauri runs plain `fn` commands on the main thread, and every
+// CoreAudio call round-trips to coreaudiod (or waits on the mic permission prompt),
+// which froze the macOS window while the onboarding/Settings meters polled.
 #[tauri::command]
-pub fn list_audio_devices() -> AudioDevices {
-    AudioDevices { inputs: hark_capture::input_devices(), outputs: hark_capture::output_devices() }
+pub async fn list_audio_devices() -> CmdResult<AudioDevices> {
+    tauri::async_runtime::spawn_blocking(|| AudioDevices { inputs: hark_capture::input_devices(), outputs: hark_capture::output_devices() })
+        .await
+        .map_err(|e| e.to_string())
 }
 
-/// Sample current mic / system levels for ~400 ms (Settings page meters).
+/// Sample current mic / system levels for ~400 ms (onboarding and Settings meters).
 #[tauri::command]
-pub fn sample_levels(mic: Option<String>, loopback: Option<String>) -> (f32, f32) {
-    hark_capture::probe::sample_levels(mic.as_deref(), loopback.as_deref(), std::time::Duration::from_millis(400))
+pub async fn sample_levels(mic: Option<String>, loopback: Option<String>) -> CmdResult<(f32, f32)> {
+    tauri::async_runtime::spawn_blocking(move || {
+        hark_capture::probe::sample_levels(mic.as_deref(), loopback.as_deref(), std::time::Duration::from_millis(400))
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 #[derive(Serialize)]

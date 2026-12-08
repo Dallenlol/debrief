@@ -24,7 +24,7 @@
 
 **Does it work with Zoom's or Teams' own recording?** Independently. Debrief records what your computer plays and your mic; it doesn't care what the meeting app does.
 
-**Why is the Windows installer unsigned?** Code signing certificates cost money. Verify the SHA-256 on the release page if that matters to you, or build from source.
+**Why is the Windows installer unsigned?** Code signing certificates cost money. Free signing through the SignPath Foundation is being set up ([docs/dev/windows-signing.md](dev/windows-signing.md)). Until then, verify the SHA-256 on the release page if that matters to you, or build from source.
 
 ## Where do attendee names come from?
 

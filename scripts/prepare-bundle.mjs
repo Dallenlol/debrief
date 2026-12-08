@@ -41,8 +41,12 @@ if (!existsSync(ffmpegOut)) {
     }
     const dir = path.join(cache, "ffmpeg-win");
     rmSync(dir, { recursive: true, force: true });
-    execFileSync("powershell", ["-NoProfile", "-Command", `Expand-Archive -LiteralPath '${zip}' -DestinationPath '${dir}' -Force`]);
+    mkdirSync(dir, { recursive: true });
+    // Windows' own bsdtar reads zips. Not PowerShell's Expand-Archive (broken on some runner
+    // images, and it fails without a non-zero exit) nor Git's GNU tar (which can't read zips).
+    execFileSync(path.join(process.env.SystemRoot || "C:\\Windows", "System32", "tar.exe"), ["-xf", zip, "-C", dir]);
     const found = findFile(dir, "ffmpeg.exe");
+    if (!found) throw new Error(`ffmpeg.exe not found after extracting ${zip}`);
     copyFileSync(found, ffmpegOut);
   } else if (mac) {
     const arch = triple.startsWith("aarch64") ? "arm64" : "amd64";

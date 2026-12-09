@@ -21,12 +21,14 @@ const rows: [string, string, string, string, string][] = [
     <p class="muted" style="max-width: 680px; font-size: 18px;">The cloud recorders are good products. They work by storing your recordings and transcripts on their servers. Debrief is for people who want those features with everything kept on their own computer.</p>
   </section>
 
+  <div class="table-wrap" role="region" aria-label="Comparison table" tabindex="0">
   <table>
     <thead><tr><th></th><th>Debrief</th><th>Fathom</th><th>Otter.ai</th><th>Fireflies.ai</th></tr></thead>
     <tbody>
       {rows.map(([k, a, b, c, d]) => <tr><td><b>{k}</b></td><td class="yes">{a}</td><td class="muted">{b}</td><td class="muted">{c}</td><td class="muted">{d}</td></tr>)}
     </tbody>
   </table>
+  </div>
   <p class="muted" style="font-size: 13px; margin-top: 10px;">Competitor details summarised from their public pages as of September 2026. Fathom, Otter.ai and Fireflies.ai are trademarks of their respective owners; Debrief is not affiliated with or endorsed by them. Corrections welcome on <a href={`${SITE.repo}/issues`}>GitHub</a>.</p>
 
   <section style="margin-top: 56px; max-width: 720px;">

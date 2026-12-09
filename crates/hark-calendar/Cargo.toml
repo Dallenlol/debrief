@@ -9,4 +9,3 @@ description = "Minimal iCalendar (.ics) reader for matching recordings to calend
 chrono.workspace = true
 chrono-tz = "0.10"
 serde.workspace = true
-thiserror.workspace = true

@@ -44,15 +44,11 @@ hark-calendar = { path = "../crates/hark-calendar" }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "blocking", "json"] }
 serde.workspace = true
 serde_json.workspace = true
-anyhow.workspace = true
-thiserror.workspace = true
 parking_lot.workspace = true
 crossbeam-channel.workspace = true
 chrono.workspace = true
 log = "0.4"
 # "log": crates that use tracing (hark-asr, hark-capture) surface in the app log.
 tracing = { version = "0.1", features = ["log"] }
-tracing-log = "0.2"
 hound = "3.5"
 uuid.workspace = true
-tokio = { version = "1", features = ["rt-multi-thread", "macros"] }

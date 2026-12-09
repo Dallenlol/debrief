@@ -13,6 +13,3 @@ uuid.workspace = true
 chrono.workspace = true
 thiserror.workspace = true
 parking_lot.workspace = true
-
-[dev-dependencies]
-tempfile.workspace = true

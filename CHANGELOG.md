@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.0 - 2026-12-20
 
 - **Start and stop by themselves, if you want** ([#10](https://github.com/Dallenlol/debrief/issues/10)). Two new switches in Settings > Detection, both off by default. *Start recording automatically*: for Teams, Zoom, Google Meet and Slack huddles the call popup counts down 10 seconds with a Cancel button, then records. *Stop when the call ends*: when the call's window closes, a popup counts down 10 seconds with a Keep recording button, then stops. Cancelling, or stopping mid-call, holds for the rest of that call.
 - **Hide the record bar** ([#11](https://github.com/Dallenlol/debrief/issues/11)). Settings > Detection > *Show record bar while recording*. The tray menu now has Pause/Resume, Mark highlight and Stop, its icon shows a dot while recording, and its tooltip shows the elapsed time. With the bar hidden, recording problems arrive as a system notification.

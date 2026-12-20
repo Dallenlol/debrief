@@ -113,7 +113,13 @@ fn run(req: &DiarizeRequest) -> Result<DiarizeOutput> {
         }
         match eng.embed(&audio) {
             Ok(e) => {
-                out.embeddings.insert(c, centroid(&[e]));
+                // A cluster without a usable voice print keeps its turns; only matching skips it.
+                let voice = centroid(&[e]);
+                if voice.is_empty() {
+                    eprintln!("embed cluster {c}: the model returned no usable voice print");
+                } else {
+                    out.embeddings.insert(c, voice);
+                }
             }
             Err(e) => eprintln!("embed cluster {c}: {e}"),
         }

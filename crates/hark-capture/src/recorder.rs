@@ -18,6 +18,8 @@ const TICK: Duration = Duration::from_millis(100);
 /// No microphone callback for this long while unpaused means the stream died
 /// (a device switch or unplug); the mic always delivers, even silence.
 const STALL_AFTER: Duration = Duration::from_secs(3);
+/// "This app only" that has delivered nothing but digital silence for this long is worth a warning.
+const APP_SILENT_AFTER: Duration = Duration::from_secs(30);
 
 #[derive(Debug, Clone)]
 pub struct RecordConfig {
@@ -135,9 +137,10 @@ impl Recorder {
         let worker = {
             let shared = shared.clone();
             let has_sys = sys.is_some();
+            let app_only = sys.as_ref().is_some_and(|s| s.is_app_only());
             let tx = tx.clone();
             std::thread::Builder::new().name("hark-capture".into()).spawn(move || {
-                run_worker(shared, tx, has_sys, mic_wav, sys_wav, mix_wav)
+                run_worker(shared, tx, has_sys, app_only, mic_wav, sys_wav, mix_wav)
             })?
         };
 
@@ -229,6 +232,23 @@ impl Recorder {
     }
 }
 
+/// Spots an app capture that never carries a sound, so a wrong target (issue #12) is noticed
+/// during the call instead of after it.
+#[derive(Default)]
+struct SilenceWatch {
+    ticks: u128,
+    heard: bool,
+}
+
+impl SilenceWatch {
+    /// Feed one tick of audio. True exactly once, when `APP_SILENT_AFTER` passes with no sound at all.
+    fn push(&mut self, pcm: &[f32]) -> bool {
+        self.heard |= pcm.iter().any(|s| *s != 0.0);
+        self.ticks += 1;
+        !self.heard && self.ticks == APP_SILENT_AFTER.as_millis() / TICK.as_millis()
+    }
+}
+
 /// cpal funnels transient glitches through the same callback as device loss.
 pub fn is_fatal_stream_error(msg: &str) -> bool {
     let m = msg.to_ascii_lowercase();
@@ -304,6 +324,7 @@ fn run_worker(
     shared: Arc<Shared>,
     tx: Sender<CaptureEvent>,
     has_sys: bool,
+    app_only: bool,
     mic_wav: PathBuf,
     sys_wav: Option<PathBuf>,
     mix_wav: PathBuf,
@@ -319,6 +340,7 @@ fn run_worker(
 
     let mut written_frames: u64 = 0;
     let mut last_stall_report: Option<Instant> = None;
+    let mut app_silence = app_only.then(SilenceWatch::default);
     loop {
         std::thread::sleep(TICK);
         let stopping = shared.stop.load(Ordering::SeqCst);
@@ -350,6 +372,10 @@ fn run_worker(
         let sys_db = if has_sys { rms_db(&sys48) } else { -100.0 };
         let _ = tx.send(CaptureEvent::Levels { mic_db, sys_db });
 
+        if app_silence.as_mut().is_some_and(|w| w.push(&sys48)) {
+            let _ = tx.send(CaptureEvent::Warning("No app sound yet. If that's wrong, pick Everything playing.".into()));
+        }
+
         mic_w.write(&mic48)?;
         if let Some(w) = sys_w.as_mut() {
             w.write(&sys48)?;
@@ -375,4 +401,20 @@ fn run_worker(
     }
     mix_w.finish()?;
     Ok(Duration::from_secs_f64(written_frames as f64 / ARCHIVE_HZ as f64))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn warns_once_about_an_app_that_never_makes_a_sound() {
+        let mut silent = SilenceWatch::default();
+        assert_eq!((0..1000).filter(|_| silent.push(&[0.0; 10])).count(), 1);
+        let mut empty = SilenceWatch::default();
+        assert_eq!((0..1000).filter(|_| empty.push(&[])).count(), 1);
+        let mut quiet = SilenceWatch::default();
+        quiet.push(&[0.0, 1e-5]);
+        assert_eq!((0..1000).filter(|_| quiet.push(&[0.0; 10])).count(), 0);
+    }
 }

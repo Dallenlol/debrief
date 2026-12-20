@@ -24,6 +24,9 @@ pub struct StartOptions {
     /// Capture system audio only from this process tree (from the window picker).
     #[serde(default)]
     pub audio_pid: Option<u32>,
+    /// Window of the detected call; auto-stop watches it.
+    #[serde(default)]
+    pub call_hwnd: Option<isize>,
 }
 
 pub struct ActiveRecording {
@@ -59,6 +62,11 @@ pub fn status_payload(state: &AppState) -> RecordingStatePayload {
 fn emit_state(app: &AppHandle) {
     let state = app.state::<AppState>();
     let _ = app.emit(events::RECORDING_STATE, status_payload(&state));
+    crate::tray::refresh(app);
+}
+
+pub fn is_recording(state: &AppState, meeting_id: &str) -> bool {
+    state.recording.lock().as_ref().is_some_and(|a| a.meeting.id == meeting_id)
 }
 
 pub fn start(app: &AppHandle, opts: StartOptions) -> Result<Meeting, String> {
@@ -218,14 +226,51 @@ pub fn start(app: &AppHandle, opts: StartOptions) -> Result<Meeting, String> {
         notes_stop,
     });
     state.refresh_priority();
-    state.detection_paused.store(true, Ordering::SeqCst);
     spawn_participant_sampler(app.clone(), meeting.id.clone(), opts.app.clone());
-    log::info!("recorder: showing record bar");
+    if let Some(hwnd) = opts.call_hwnd {
+        spawn_call_watch(app.clone(), meeting.id.clone(), opts.app.clone().unwrap_or_default(), hwnd);
+    }
     windows::hide_popup(app);
-    windows::show_recordbar(app);
+    if state.settings.read().show_record_bar {
+        log::info!("recorder: showing record bar");
+        windows::show_recordbar(app);
+    }
     emit_state(app);
+    crate::tray::show_elapsed(app.clone(), meeting.id.clone());
     log::info!("recorder: started {}", meeting.id);
     Ok(meeting)
+}
+
+/// Wait for the call's window to close, then (auto-stop on) ask in the popup, which counts
+/// down to stopping. Asks once; "Keep recording" holds for the rest of the recording.
+fn spawn_call_watch(app: AppHandle, meeting_id: String, app_id: String, mut hwnd: isize) {
+    std::thread::spawn(move || {
+        let state = app.state::<AppState>();
+        let patterns = hark_detect::PatternSet::builtin();
+        let mut gone_polls = 0;
+        while gone_polls < 3 {
+            std::thread::sleep(std::time::Duration::from_secs(2));
+            if !is_recording(&state, &meeting_id) {
+                return;
+            }
+            if hark_detect::window_exists(hwnd) {
+                gone_polls = 0;
+            } else if let Some(next) = patterns.call_window(&app_id, &hark_detect::list_visible_windows()) {
+                // The call moved to another window, e.g. from the join screen to the meeting.
+                hwnd = next;
+                gone_polls = 0;
+            } else {
+                gone_polls += 1;
+            }
+        }
+        if !state.settings.read().auto_stop {
+            return;
+        }
+        let Some(title) = state.recording.lock().as_ref().filter(|a| a.meeting.id == meeting_id).map(|a| a.meeting.title.clone()) else { return };
+        log::info!("recorder: call window closed; offering to stop {meeting_id}");
+        let _ = app.emit(events::CALL_ENDED, events::CallEndedPayload { meeting_id, title });
+        windows::show_popup_near(&app, 0);
+    });
 }
 
 /// While this meeting records, read attendee names from the meeting window's
@@ -245,6 +290,8 @@ pub fn open_picker(app: &AppHandle) {
             title: "Pick the window or app to record.".into(),
             confidence: 1.0,
             event: crate::calendar::current_event(&state).map(|e| e.title),
+            hwnd: 0,
+            auto_start: false,
         },
     );
     windows::show_popup_near(app, 0);
@@ -432,9 +479,10 @@ pub fn stop(app: &AppHandle) -> Result<Meeting, String> {
     let state = app.state::<AppState>();
     let mut active = state.recording.lock().take().ok_or("not recording")?;
     state.refresh_priority();
-    state.detection_paused.store(false, Ordering::SeqCst);
+    crate::tray::refresh(app); // now: the rest can take a while, or fail
     active.notes_stop.store(true, Ordering::Relaxed);
     windows::hide_recordbar(app);
+    windows::hide_popup(app); // the auto-stop countdown, if it was showing
 
     let out = active.recorder.take().ok_or("recorder missing")?.stop().map_err(|e| e.to_string())?;
     if let Some(v) = active.video.take() {
@@ -544,5 +592,14 @@ fn capitalize(s: &str) -> String {
 
 pub fn notice(app: &AppHandle, level: &'static str, message: String) {
     log::info!("[{level}] {message}");
+    let state = app.state::<AppState>();
+    // With the record bar hidden nothing on screen would show this. `try_lock`: some callers hold the lock.
+    let recording = state.recording.try_lock().is_none_or(|r| r.is_some());
+    if level != "info" && recording && !state.settings.read().show_record_bar {
+        use tauri_plugin_notification::NotificationExt;
+        if let Err(e) = app.notification().builder().title("Debrief").body(&message).show() {
+            log::warn!("notification: {e}");
+        }
+    }
     let _ = app.emit(events::NOTICE, NoticePayload { level, message });
 }

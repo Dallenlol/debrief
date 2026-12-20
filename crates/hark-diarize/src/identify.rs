@@ -23,13 +23,14 @@ pub fn cosine(a: &[f32], b: &[f32]) -> f32 {
     }
 }
 
-/// Mean vector, L2-normalised. Empty input gives an empty vector.
+/// Mean vector, L2-normalised. Embeddings holding NaN or infinity are skipped: the model
+/// returns them for some audio, and JSON cannot carry them. Nothing usable gives an empty vector.
 pub fn centroid(embs: &[Vec<f32>]) -> Vec<f32> {
     let Some(first) = embs.first() else { return Vec::new() };
     let dim = first.len();
     let mut acc = vec![0.0f32; dim];
     let mut n = 0usize;
-    for e in embs.iter().filter(|e| e.len() == dim) {
+    for e in embs.iter().filter(|e| e.len() == dim && e.iter().all(|x| x.is_finite())) {
         for (a, x) in acc.iter_mut().zip(e) {
             *a += x;
         }
@@ -69,6 +70,14 @@ mod tests {
         let n: f32 = c.iter().map(|x| x * x).sum::<f32>().sqrt();
         assert!((n - 1.0).abs() < 1e-5);
         assert!(centroid(&[]).is_empty());
+    }
+
+    #[test]
+    fn centroid_ignores_embeddings_that_are_not_numbers() {
+        // Issue #9: the model can return NaN, which JSON writes as `null` and the app can't read back.
+        assert!(centroid(&[vec![f32::NAN, 1.0]]).is_empty());
+        assert!(centroid(&[vec![f32::INFINITY, 1.0]]).is_empty());
+        assert_eq!(centroid(&[vec![f32::NAN, 1.0], vec![2.0, 0.0]]), vec![1.0, 0.0]);
     }
 
     #[test]

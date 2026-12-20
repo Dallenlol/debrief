@@ -70,7 +70,7 @@ The team fixed the launch date for the new site at March 3rd after the checkout 
 const settings: Settings = {
   onboarded: true, user_name: "Alex", language: "en", mic_device: null, loopback_device: null, capture_system: true, video_enabled: true,
   video_target: { kind: "monitor", index: 0 }, video_fps: 15, video_max_height: 1080, tier_override: null, live_asr_model: null, quality_asr_model: null, llm_model: null,
-  hotkey: "CmdOrCtrl+Shift+R", detection_enabled: true, audio_activity_enabled: true, never_apps: [], popup_timeout_secs: 30, close_to_tray: true,
+  hotkey: "CmdOrCtrl+Shift+R", detection_enabled: true, audio_activity_enabled: true, never_apps: [], popup_timeout_secs: 30, close_to_tray: true, show_record_bar: true, auto_start: false, auto_stop: false,
   llm_backend: "bundled", llm_endpoint: "http://localhost:11434/v1", llm_endpoint_model: "qwen3:8b", llm_api_key: null, cloud_provider: "anthropic", cloud_api_key: null, cloud_model: "", cloud_context_tokens: null, cleanup_enabled: true, diarize_enabled: true,
   summary_enabled: true, default_template_id: "general", share_port: 47123, calendar_sources: [], calendar_refresh_min: 15, webhook_url: "", webhook_enabled: false, auto_update_check: true,
 };
@@ -128,6 +128,8 @@ const table: Record<string, (args: Record<string, unknown>) => unknown> = {
   start_recording: () => startRec(),
   open_record_picker: () => startRec(),
   stop_recording: () => stopRec(),
+  auto_start_recording: () => startRec(),
+  auto_stop_recording: () => stopRec(),
   pause_recording: () => { if (rec.state === "recording") Object.assign(rec, { state: "paused", pausedAt: Date.now() }); emit("recording_state", recState()); },
   resume_recording: () => { if (rec.state === "paused") { rec.pausedMs += Date.now() - rec.pausedAt; rec.state = "recording"; } emit("recording_state", recState()); },
   mark_highlight: () => undefined,
@@ -177,5 +179,6 @@ export async function mockInvoke<T>(cmd: string, args: Record<string, unknown> =
 
 export const isMock = typeof window !== "undefined" && !("__TAURI_INTERNALS__" in window);
 
-// Lets screenshot scripts start the fake recording in a window that has no record button (the record bar).
-if (isMock) (window as unknown as { __debriefMock: unknown }).__debriefMock = { startRecording: startRec };
+// Lets screenshot scripts start the fake recording in a window that has no record button (the record bar),
+// and `emit` raise backend events such as `detection` and `call_ended` (the popup).
+if (isMock) (window as unknown as { __debriefMock: unknown }).__debriefMock = { startRecording: startRec, emit };

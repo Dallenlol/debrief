@@ -30,7 +30,7 @@ fn default_max_embed() -> usize {
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
 pub struct DiarizeOutput {
     pub turns: Vec<Turn>,
-    /// cluster id -> L2-normalised voice embedding (clusters with < 1 s of audio are omitted)
+    /// cluster id -> L2-normalised voice embedding (clusters with < 1 s of audio or no usable embedding are omitted)
     pub embeddings: BTreeMap<i32, Vec<f32>>,
     pub embedding_dim: usize,
     #[serde(default)]

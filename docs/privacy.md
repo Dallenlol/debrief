@@ -13,7 +13,7 @@ Debrief is built so that you never have to trust anyone with your meetings.
 - **Attendee names** come from the meeting window on your own screen (Windows accessibility tree) or your calendar event. They are stored with the meeting and only leave your computer if you enable the webhook or Cloud AI.
 - **No bot.** Debrief records what your computer already hears and shows. Nobody joins your call.
 - **Only what you pick.** Every recording starts from a picker: the window or display for video, and - on Windows - just that application's audio or everything playing. Nothing else on your screen or speakers is captured.
-- **Manual.** Detection only shows a popup. Recording starts when you click Record or press the hotkey. Speaker names are suggestions until you confirm. Share links exist only when you create them, on your network, while Debrief is open.
+- **Manual.** Detection only shows a popup. Recording starts when you click Record. If you turn on auto-start (off by default), it also starts after a 10-second countdown you can cancel. Speaker names are suggestions until you confirm. Share links exist only when you create them, on your network, while Debrief is open.
 - **Live notes stay local** unless Cloud AI is on. Captions always come from the on-device speech model; the running notes come from whichever AI assistant you chose. Both are kept only in memory until the recording is processed.
 - **Nothing lingers after a crash.** The screen recorder is tied to Debrief's own process, so it cannot keep capturing if Debrief dies; the interrupted recording is finished from disk on the next launch.
 

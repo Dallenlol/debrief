@@ -11,12 +11,16 @@ export function RecordBar() {
   const [levels, setLevels] = useState<Events["levels"]>({ mic_db: -100, sys_db: -100 });
   const [captions, setCaptions] = useState<Events["caption"][]>([]);
   const [marked, setMarked] = useState(false);
+  const [warning, setWarning] = useState<string | null>(null);
 
   useEffect(() => {
     void cmd.recordingStatus().then(setRec);
     const a = subscribe("recording_state", (s) => {
       setRec(s);
-      if (s.state === "idle") setCaptions([]);
+      if (s.state === "idle") {
+        setCaptions([]);
+        setWarning(null);
+      }
     });
     const b = subscribe("levels", setLevels);
     // A non-final caption replaces the previous non-final one (same window), so the
@@ -28,14 +32,23 @@ export function RecordBar() {
         return [...base.slice(-1), cap];
       }),
     );
+    const d = subscribe("notice", (n) => n.level !== "info" && setWarning(n.message));
     const t = setInterval(() => void cmd.recordingStatus().then(setRec), 1000);
     return () => {
       a();
       b();
       c();
+      d();
       clearInterval(t);
     };
   }, []);
+
+  // A problem with the recording takes over the caption line for a while.
+  useEffect(() => {
+    if (!warning) return;
+    const t = setTimeout(() => setWarning(null), 12_000);
+    return () => clearTimeout(t);
+  }, [warning]);
 
   const paused = rec.state === "paused";
 
@@ -56,7 +69,9 @@ export function RecordBar() {
         <Meter db={levels.sys_db} onGradient />
       </div>
       <div className="min-w-0 flex-1 text-[12px] leading-4 text-white/80" data-tauri-drag-region>
-        {captions.length === 0 ? (
+        {warning ? (
+          <span role="alert" title={warning} className="line-clamp-2 font-medium text-white">{warning}</span>
+        ) : captions.length === 0 ? (
           <span className="text-white/65">{paused ? "Paused" : "Listening..."}</span>
         ) : (
           captions.map((c, i) => (

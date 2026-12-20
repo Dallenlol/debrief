@@ -4,12 +4,13 @@
 
 use crate::dsp::Resampler;
 use crate::stream::{AudioSink, ErrorSink, StreamError};
+use crate::webview_host::{capture_pid, Proc};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::thread::JoinHandle;
 use std::time::Duration;
 use windows::core::{implement, Interface, Ref, Result as WinResult};
-use windows::Win32::Foundation::HANDLE;
+use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::Media::Audio::{
     ActivateAudioInterfaceAsync, IActivateAudioInterfaceAsyncOperation, IActivateAudioInterfaceCompletionHandler,
     IActivateAudioInterfaceCompletionHandler_Impl, IAudioCaptureClient, IAudioClient, AUDCLNT_BUFFERFLAGS_SILENT,
@@ -20,6 +21,9 @@ use windows::Win32::Media::Audio::{
 use windows::Win32::Media::Multimedia::WAVE_FORMAT_IEEE_FLOAT;
 use windows::Win32::System::Com::StructuredStorage::{PROPVARIANT, PROPVARIANT_0, PROPVARIANT_0_0, PROPVARIANT_0_0_0};
 use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, BLOB, COINIT_MULTITHREADED};
+use windows::Win32::System::Diagnostics::ToolHelp::{
+    CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W, TH32CS_SNAPPROCESS,
+};
 use windows::Win32::System::Threading::{CreateEventW, SetEvent, WaitForSingleObject};
 use windows::Win32::System::Variant::VT_BLOB;
 
@@ -73,6 +77,11 @@ impl IActivateAudioInterfaceCompletionHandler_Impl for Completion_Impl {
 /// Start capturing the audio of `pid` (and its child processes). `on_audio`
 /// receives mono f32 at `target_hz`.
 pub fn open_process_loopback(pid: u32, target_hz: u32, on_audio: AudioSink, on_error: ErrorSink) -> Result<ProcessLoopback, StreamError> {
+    let target = capture_pid(pid, &processes());
+    if target != pid {
+        tracing::info!("process loopback: capturing WebView2 process {target} for app process {pid}");
+    }
+    let pid = target;
     let stop = Arc::new(AtomicBool::new(false));
     let wake = unsafe { CreateEventW(None, false, false, None) }.map_err(|e| StreamError::Cpal(e.to_string()))?;
     let (ready_tx, ready_rx) = crossbeam_channel::bounded::<Result<(), String>>(1);
@@ -99,6 +108,24 @@ pub fn open_process_loopback(pid: u32, target_hz: u32, on_audio: AudioSink, on_e
             Err(StreamError::Cpal("process loopback did not start in time".into()))
         }
     }
+}
+
+/// Every running process; empty when Windows refuses the snapshot.
+fn processes() -> Vec<Proc> {
+    let mut out = Vec::new();
+    // SAFETY: the entry is sized as the API requires and the snapshot handle is closed below.
+    unsafe {
+        let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return out };
+        let mut e = PROCESSENTRY32W { dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32, ..Default::default() };
+        let mut more = Process32FirstW(snap, &mut e).is_ok();
+        while more {
+            let len = e.szExeFile.iter().position(|c| *c == 0).unwrap_or(e.szExeFile.len());
+            out.push(Proc { pid: e.th32ProcessID, parent: e.th32ParentProcessID, name: String::from_utf16_lossy(&e.szExeFile[..len]) });
+            more = Process32NextW(snap, &mut e).is_ok();
+        }
+        let _ = CloseHandle(snap);
+    }
+    out
 }
 
 unsafe fn run(
@@ -207,4 +234,19 @@ unsafe fn run(
     }
     CoUninitialize();
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_snapshot_lists_a_child_under_its_parent() {
+        let mut child = std::process::Command::new("ping").args(["-n", "30", "127.0.0.1"]).stdout(std::process::Stdio::null()).spawn().unwrap();
+        let procs = processes();
+        let found = procs.iter().find(|p| p.pid == child.id()).map(|p| (p.parent, p.name.to_lowercase()));
+        let _ = child.kill();
+        let _ = child.wait();
+        assert_eq!(found, Some((std::process::id(), "ping.exe".into())));
+    }
 }

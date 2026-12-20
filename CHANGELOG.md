@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Start and stop by themselves, if you want** ([#10](https://github.com/Dallenlol/debrief/issues/10)). Two new switches in Settings > Detection, both off by default. *Start recording automatically*: for Teams, Zoom, Google Meet and Slack huddles the call popup counts down 10 seconds with a Cancel button, then records. *Stop when the call ends*: when the call's window closes, a popup counts down 10 seconds with a Keep recording button, then stops. Cancelling, or stopping mid-call, holds for the rest of that call.
+- **Hide the record bar** ([#11](https://github.com/Dallenlol/debrief/issues/11)). Settings > Detection > *Show record bar while recording*. The tray menu now has Pause/Resume, Mark highlight and Stop, its icon shows a dot while recording, and its tooltip shows the elapsed time. With the bar hidden, recording problems arrive as a system notification.
+- **Fix: "This app only" records the other people in new Teams calls** ([#12](https://github.com/Dallenlol/debrief/issues/12)). New Teams plays its audio from a WebView2 process that Windows leaves out of Teams' own audio capture, so the recording had only your voice. Debrief now captures that process. If an app stays completely silent for 30 seconds, the record bar says so.
+- **Fix: speaker detection no longer fails on "invalid type: null, expected f32"** ([#9](https://github.com/Dallenlol/debrief/issues/9)). One voice without a usable voice print threw away the result for the whole meeting; now only that voice goes without one.
+- **Fix: "Cannot change thread mode after it is set" when pressing Record** ([#8](https://github.com/Dallenlol/debrief/issues/8)). When Windows refuses to open the default audio device this way, Debrief opens the same device directly instead of showing the error.
+- **Fix: Teams notifications no longer bring up the Record? popup** ([#7](https://github.com/Dallenlol/debrief/issues/7)).
+- **Fix: the popup preselects the detected call's window** even when another meeting app is open, and *Pause detection* stays on after a recording instead of switching itself off.
+
 ## 0.6.1 - 2026-12-08
 
 - **Fix: Debrief opens on Macs without Homebrew's OpenSSL** ([#4](https://github.com/Dallenlol/debrief/issues/4)). The 0.6.0 Mac app quit at launch with "Library not loaded: libssl.4.dylib": the AI library had linked the build machine's Homebrew OpenSSL, which isn't in the app. Mac builds now leave OpenSSL out (Debrief never used it), and every Mac build fails if any bundled file links a library outside the app and macOS.

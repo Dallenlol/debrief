@@ -67,6 +67,10 @@ pub fn show_popup_near(app: &AppHandle, hwnd: isize) {
     }
 }
 
+pub fn popup_visible(app: &AppHandle) -> bool {
+    window(app, "popup").and_then(|w| w.is_visible().ok()).unwrap_or(false)
+}
+
 pub fn hide_popup(app: &AppHandle) {
     if let Some(w) = window(app, "popup") {
         let _ = w.hide();

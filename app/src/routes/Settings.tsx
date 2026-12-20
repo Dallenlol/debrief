@@ -159,8 +159,10 @@ export function SettingsPage() {
       <section className="mb-10">
         <SectionTitle>Detection</SectionTitle>
         <Card className="divide-y divide-line px-5">
-          <Toggle label="Offer to record when a call is detected" description="Debrief only shows a popup. It never records without you clicking Record." checked={s.detection_enabled} onChange={(v) => void update({ detection_enabled: v })} />
+          <Toggle label="Offer to record when a call is detected" description={s.auto_start ? "Debrief shows a popup. Other than the auto-start below, it only records when you click Record." : "Debrief only shows a popup. It never records without you clicking Record."} checked={s.detection_enabled} onChange={(v) => void update({ detection_enabled: v })} />
           <Toggle label="Also detect by audio activity" description="Catches apps we don't know about when both mic and speakers are active." checked={s.audio_activity_enabled} onChange={(v) => void update({ audio_activity_enabled: v })} />
+          <Toggle label="Start recording automatically" description="For Teams, Zoom, Google Meet and Slack huddles: the popup counts down 10 seconds, then records. Cancel stops it for that call. Let people know they're being recorded." checked={s.auto_start} onChange={(v) => void update({ auto_start: v })} />
+          <Toggle label="Stop when the call ends" description="When a detected call's window closes, a popup counts down 10 seconds, then stops the recording. A browser call counts as ended when its window closes, not its tab." checked={s.auto_stop} onChange={(v) => void update({ auto_stop: v })} />
           <div className="py-4">
             <span className="mb-1 block text-[12px] font-medium text-ink-2">Global hotkey (start / stop)</span>
             <form
@@ -186,6 +188,7 @@ export function SettingsPage() {
               </div>
             </div>
           )}
+          <Toggle label="Show record bar while recording" description="When it's off, pause, stop and mark highlights from the tray icon's menu. The icon shows a dot while recording." checked={s.show_record_bar} onChange={(v) => void update({ show_record_bar: v })} />
           <Toggle label="Keep running in the tray when the window is closed" checked={s.close_to_tray} onChange={(v) => void update({ close_to_tray: v })} />
         </Card>
       </section>

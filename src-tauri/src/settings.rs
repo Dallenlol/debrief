@@ -31,6 +31,12 @@ pub struct Settings {
     pub never_apps: Vec<String>,
     pub popup_timeout_secs: u64,
     pub close_to_tray: bool,
+    /// Off: no floating bar while recording; the tray menu has its controls.
+    pub show_record_bar: bool,
+    /// Opt-in: the call popup counts down and starts recording unless cancelled.
+    pub auto_start: bool,
+    /// Opt-in: when the call's window closes, count down and stop unless told to keep going.
+    pub auto_stop: bool,
     /// "bundled" (llama.cpp in-process), "cloud" (Claude / OpenAI / OpenRouter with the
     /// user's key, local model as fallback) or "openai" (an OpenAI-compatible endpoint they run).
     pub llm_backend: String,
@@ -82,6 +88,9 @@ impl Default for Settings {
             never_apps: Vec::new(),
             popup_timeout_secs: 30,
             close_to_tray: true,
+            show_record_bar: true,
+            auto_start: false,
+            auto_stop: false,
             llm_backend: "bundled".into(),
             llm_endpoint: "http://localhost:11434/v1".into(),
             llm_endpoint_model: "qwen3:8b".into(),
@@ -133,5 +142,17 @@ impl Settings {
             self.quality_asr_model.clone().unwrap_or_else(|| t.asr_quality.clone()),
             self.llm_model.clone().unwrap_or_else(|| t.llm.clone()),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Settings;
+
+    #[test]
+    fn settings_saved_before_an_update_keep_recording_manual() {
+        let s: Settings = serde_json::from_str(r#"{"onboarded":true}"#).unwrap();
+        assert!(!s.auto_start && !s.auto_stop);
+        assert!(s.show_record_bar);
     }
 }

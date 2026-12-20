@@ -43,6 +43,11 @@ enum Inner {
 }
 
 impl InputStream {
+    /// True when this captures a single app rather than a whole device.
+    pub fn is_app_only(&self) -> bool {
+        !matches!(self.inner, Inner::Cpal(_) | Inner::Gone)
+    }
+
     /// Tear the stream down without ever blocking the caller. A WASAPI stream
     /// whose device was invalidated can hang in its destructor, so on Windows
     /// the drop happens on a throwaway thread; elsewhere `cpal::Stream` is not
@@ -127,6 +132,46 @@ pub fn open_input(
     on_audio: AudioSink,
     on_error: ErrorSink,
 ) -> Result<InputStream, StreamError> {
+    let r = open_input_once(device, loopback, target_hz, on_audio.clone(), on_error.clone());
+    #[cfg(windows)]
+    if let Err(e) = &r {
+        if is_com_mode_error(&e.to_string()) {
+            if let Ok(id) = cpal::traits::DeviceTrait::id(device) {
+                tracing::warn!("{e}; opening the device directly");
+                return open_by_id(id, loopback, target_hz, on_audio, on_error);
+            }
+        }
+    }
+    r
+}
+
+/// RPC_E_CHANGED_MODE. cpal opens the *default* device through Windows' async activation,
+/// which now and then fails with this (issue #8). Matched by code: the text is localised.
+#[cfg(any(windows, test))]
+fn is_com_mode_error(msg: &str) -> bool {
+    msg.contains("-2147417850")
+}
+
+/// Open the concrete endpoint, which cpal activates synchronously, on a new thread whose COM
+/// mode nothing has set yet.
+#[cfg(windows)]
+fn open_by_id(id: cpal::DeviceId, loopback: bool, target_hz: u32, on_audio: AudioSink, on_error: ErrorSink) -> Result<InputStream, StreamError> {
+    use cpal::traits::HostTrait;
+    std::thread::spawn(move || {
+        let device = cpal::default_host().device_by_id(&id).ok_or(StreamError::NoDevice)?;
+        open_input_once(&device, loopback, target_hz, on_audio, on_error)
+    })
+    .join()
+    .unwrap_or_else(|_| Err(StreamError::Cpal("opening the audio device failed".into())))
+}
+
+fn open_input_once(
+    device: &cpal::Device,
+    loopback: bool,
+    target_hz: u32,
+    on_audio: AudioSink,
+    on_error: ErrorSink,
+) -> Result<InputStream, StreamError> {
     let supported = if loopback { device.default_output_config() } else { device.default_input_config() }
         .map_err(|e| StreamError::Cpal(e.to_string()))?;
     let sample_format = supported.sample_format();
@@ -171,4 +216,16 @@ pub fn open_input(
     };
     stream.play().map_err(|e| StreamError::Cpal(e.to_string()))?;
     Ok(InputStream { inner: Inner::Cpal(Some(stream)), device_rate, sample_rate: target_hz })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn recognises_the_com_mode_error() {
+        // The dialog text from issue #8.
+        assert!(is_com_mode_error("audio: Failed to get audio client: Cannot change thread mode after it is set. (os error -2147417850)"));
+        assert!(!is_com_mode_error("audio: The requested audio device is not available."));
+    }
 }

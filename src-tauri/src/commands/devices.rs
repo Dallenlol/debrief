@@ -41,8 +41,9 @@ pub struct VideoSource {
 }
 
 /// Displays first, then visible windows (the detected meeting window, if any, first).
+/// `meeting_hwnd` is that window; without it the first window of `meeting_app` is used.
 #[tauri::command]
-pub fn list_video_sources(state: State<AppState>, meeting_app: Option<String>) -> Vec<VideoSource> {
+pub fn list_video_sources(state: State<AppState>, meeting_app: Option<String>, meeting_hwnd: Option<isize>) -> Vec<VideoSource> {
     let mut out: Vec<VideoSource> = hark_capture::list_monitors(state.ffmpeg.as_deref())
         .into_iter()
         .map(|m| VideoSource {
@@ -52,14 +53,15 @@ pub fn list_video_sources(state: State<AppState>, meeting_app: Option<String>) -
             pid: None,
         })
         .collect();
-    let windows = hark_detect::list_visible_windows();
-    let patterns = hark_detect::PatternSet::builtin();
-    let meeting_title = meeting_app
-        .as_deref()
-        .and_then(|a| patterns.match_windows(&windows).filter(|d| d.app == a))
-        .map(|d| d.title);
+    let mut windows = hark_detect::list_visible_windows();
+    let meeting = meeting_hwnd.filter(|h| *h != 0).or_else(|| {
+        let app = meeting_app?;
+        hark_detect::PatternSet::builtin().match_all(&windows).into_iter().find(|d| d.app == app).map(|d| d.hwnd)
+    });
+    // First, so the same-title filter below never drops it.
+    windows.sort_by_key(|w| Some(w.hwnd) != meeting);
     let mut seen: Vec<String> = Vec::new();
-    let mut wins: Vec<VideoSource> = windows
+    let wins = windows
         .into_iter()
         .filter(|w| !w.title.trim().is_empty() && w.process != "debrief.exe" && w.process != "debrief" && w.process != "hark.exe" && w.process != "hark")
         .filter(|w| {
@@ -72,13 +74,11 @@ pub fn list_video_sources(state: State<AppState>, meeting_app: Option<String>) -
         })
         .take(40)
         .map(|w| VideoSource {
-            is_meeting: meeting_title.as_deref() == Some(w.title.as_str()),
+            is_meeting: Some(w.hwnd) == meeting,
             label: w.title.chars().take(70).collect(),
             pid: (w.pid != 0).then_some(w.pid),
             target: hark_capture::VideoTarget::Window { title: w.title, hwnd: w.hwnd as u64 },
-        })
-        .collect();
-    wins.sort_by_key(|w| !w.is_meeting);
+        });
     out.extend(wins);
     out
 }

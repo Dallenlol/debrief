@@ -3,6 +3,8 @@
 use serde::Serialize;
 
 pub const DETECTION: &str = "detection";
+/// The recorded call's window closed; the popup counts down to an auto-stop.
+pub const CALL_ENDED: &str = "call_ended";
 pub const LEVELS: &str = "levels";
 pub const CAPTION: &str = "caption";
 pub const RECORDING_STATE: &str = "recording_state";
@@ -30,6 +32,16 @@ pub struct DetectionPayload {
     pub confidence: f32,
     /// Title of the calendar event happening now, if any.
     pub event: Option<String>,
+    /// Native handle of the call window, 0 when there is none.
+    pub hwnd: isize,
+    /// Count down and record unless cancelled (opt-in).
+    pub auto_start: bool,
+}
+
+#[derive(Serialize, Clone)]
+pub struct CallEndedPayload {
+    pub meeting_id: String,
+    pub title: String,
 }
 
 #[derive(Serialize, Clone)]

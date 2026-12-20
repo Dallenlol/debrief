@@ -11,10 +11,10 @@ mod patterns;
 mod windows_enum;
 
 pub use audio_activity::AudioActivity;
-pub use debounce::Debouncer;
+pub use debounce::{AutoStartOnce, Debouncer};
 pub use participants::{extract_names, scrape_window};
 pub use patterns::{Detected, Pattern, PatternError, PatternSet, WindowInfo};
-pub use windows_enum::list_visible_windows;
+pub use windows_enum::{list_visible_windows, window_exists};
 
 /// Convenience: enumerate windows and match against `set`.
 pub fn detect_now(set: &PatternSet) -> Option<Detected> {

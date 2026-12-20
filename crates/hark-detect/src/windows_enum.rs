@@ -8,6 +8,12 @@ pub fn list_visible_windows() -> Vec<WindowInfo> {
     imp::list()
 }
 
+/// Whether the window behind a `WindowInfo::hwnd` is still open. Minimised and other-desktop
+/// windows count as open; on Windows one the app has hidden does not.
+pub fn window_exists(hwnd: isize) -> bool {
+    imp::exists(hwnd)
+}
+
 #[cfg(windows)]
 mod imp {
     use super::WindowInfo;
@@ -28,6 +34,11 @@ mod imp {
             let _ = EnumWindows(Some(cb), LPARAM(&mut out as *mut Vec<WindowInfo> as isize));
         }
         out
+    }
+
+    pub fn exists(hwnd: isize) -> bool {
+        // SAFETY: a plain query; it returns false for a handle that is no longer a window.
+        unsafe { IsWindowVisible(HWND(hwnd as *mut _)).as_bool() }
     }
 
     unsafe extern "system" fn cb(hwnd: HWND, lparam: LPARAM) -> BOOL {
@@ -81,7 +92,7 @@ mod imp {
     use core_foundation::number::CFNumber;
     use core_foundation::string::CFString;
     use core_graphics::window::{
-        kCGNullWindowID, kCGWindowListExcludeDesktopElements, kCGWindowListOptionOnScreenOnly,
+        kCGNullWindowID, kCGWindowListExcludeDesktopElements, kCGWindowListOptionAll, kCGWindowListOptionOnScreenOnly,
         CGWindowListCopyWindowInfo,
     };
 
@@ -112,6 +123,16 @@ mod imp {
         out
     }
 
+    pub fn exists(hwnd: isize) -> bool {
+        let raw = unsafe { CGWindowListCopyWindowInfo(kCGWindowListOptionAll, kCGNullWindowID) };
+        if raw.is_null() {
+            return true; // unknown: never report a live call as ended
+        }
+        let arr: CFArray<CFDictionary<CFString, CFType>> = unsafe { CFArray::wrap_under_create_rule(raw) };
+        let found = arr.iter().any(|d| get_i64(&d, "kCGWindowNumber") == Some(hwnd as i64));
+        found
+    }
+
     fn get_str(d: &CFDictionary<CFString, CFType>, key: &str) -> Option<String> {
         let v = d.find(CFString::new(key))?;
         v.downcast::<CFString>().map(|s| s.to_string())
@@ -129,6 +150,9 @@ mod imp {
     pub fn list() -> Vec<WindowInfo> {
         Vec::new()
     }
+    pub fn exists(_hwnd: isize) -> bool {
+        true
+    }
 }
 
 #[cfg(test)]
@@ -138,6 +162,16 @@ mod tests {
     #[test]
     fn enumeration_does_not_panic() {
         let _ = list_visible_windows();
+    }
+
+    #[test]
+    fn a_made_up_window_does_not_exist() {
+        if cfg!(any(windows, target_os = "macos")) {
+            assert!(!window_exists(0x7fff_fff1));
+        }
+        for w in list_visible_windows().iter().take(1) {
+            assert!(window_exists(w.hwnd));
+        }
     }
 
     #[test]

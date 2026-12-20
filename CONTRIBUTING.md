@@ -4,7 +4,7 @@ Thanks for helping. Debrief is small on purpose; the best contributions keep it 
 
 ## Ground rules
 
-1. **Manual by design.** Nothing records, names a speaker, or shares without a user click. PRs that add automation must keep an explicit confirmation step.
+1. **Manual by design.** Nothing records, names a speaker, or shares without a user click. The one exception is auto-start/auto-stop: off by default, and always behind a visible countdown with a one-click cancel. PRs that add automation must keep an explicit confirmation step.
 2. **Local only.** No telemetry, no accounts, no network calls except model downloads and optional user-configured endpoints.
 3. **Cross-platform.** Windows and macOS are first-class. Keep platform code behind `cfg` and small.
 

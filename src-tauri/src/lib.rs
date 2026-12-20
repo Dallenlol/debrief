@@ -118,6 +118,8 @@ pub fn run() {
             commands::meetings::import_recording,
             commands::recording::start_recording,
             commands::recording::stop_recording,
+            commands::recording::auto_start_recording,
+            commands::recording::auto_stop_recording,
             commands::recording::pause_recording,
             commands::recording::resume_recording,
             commands::recording::mark_highlight,

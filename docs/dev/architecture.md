@@ -22,7 +22,7 @@ src-tauri/
   src/asr_pick.rs     per-machine measured whisper speed; picks the model that fits the recording on CPU
   src/live_feed.rs    captions + running notes for the recording in progress
   src/import.rs       audio/video file -> mix.wav -> pipeline
-  src/detector_loop.rs 2 s poll -> `detection` event + popup window (never records)
+  src/detector_loop.rs 2 s poll -> `detection` event + popup window (never records; with auto-start on, the popup counts down first)
   src/tray.rs, windows.rs, shortcuts.rs
   src/commands/*.rs   IPC surface (meetings, recording, settings, models, devices, ai, speakers, organize)
 app/
@@ -47,4 +47,4 @@ app/
 - Pure logic gets unit tests inside its crate; platform glue stays thin.
 - Commands return `Result<T, String>`; the UI shows the string.
 - Events are broadcast to all windows (`app.emit`); payload structs live in `src-tauri/src/events.rs`.
-- Nothing side-effectful happens without a user action.
+- Nothing side-effectful happens without a user action. Opt-in auto-start/auto-stop count down in the popup; the backend refuses if the popup was not on screen to be cancelled.

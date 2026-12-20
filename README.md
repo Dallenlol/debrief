@@ -14,7 +14,7 @@
 
 **Install on a Mac:** `curl -fsSL https://raw.githubusercontent.com/Dallenlol/debrief/main/install-mac.sh | bash` · **Windows:** [download the installer](https://github.com/Dallenlol/debrief/releases/latest) · [more options](#install)
 
-Debrief is a desktop app for Windows and macOS. It notices when you're in a call and offers a **Record** button. It never records on its own, and no bot joins your meeting. It captures your mic plus the meeting app's audio (and the screen if you want), transcribes with [Whisper](https://github.com/ggerganov/whisper.cpp), works out who said what, and writes the summary with a local language model ([llama.cpp](https://github.com/ggerganov/llama.cpp)) or your own Claude, OpenAI or OpenRouter key. No account, no subscription, and nothing uploaded unless you add a cloud AI key.
+Debrief is a desktop app for Windows and macOS. It notices when you're in a call and offers a **Record** button. It never records on its own unless you turn on auto-start, and no bot joins your meeting. It captures your mic plus the meeting app's audio (and the screen if you want), transcribes with [Whisper](https://github.com/ggerganov/whisper.cpp), works out who said what, and writes the summary with a local language model ([llama.cpp](https://github.com/ggerganov/llama.cpp)) or your own Claude, OpenAI or OpenRouter key. No account, no subscription, and nothing uploaded unless you add a cloud AI key.
 
 ![Debrief AI meeting recorder: meeting page with speaker-labelled transcript, talk time per speaker, summary and Ask Debrief chat](docs/img/meeting.png)
 
@@ -96,7 +96,7 @@ More detail in [docs/install.md](docs/install.md) and [Models and hardware](docs
 ## Privacy
 
 - **Local by default.** Recordings, transcripts, summaries and chat history stay in one folder on your computer, and all AI runs on it unless you turn on Cloud AI with your own key (then transcript text, not audio, goes to that provider). The other network connections are model downloads from Hugging Face and GitHub (checked against known checksums), the update check, calendar links you add and a webhook you set up.
-- **Manual by design.** Detection only shows a popup. Recording, naming speakers and sharing always need a click.
+- **Manual by design.** Detection only shows a popup. Recording, naming speakers and sharing need a click. Auto-start and auto-stop are off until you turn them on, and always count down with a Cancel button first.
 
 See [docs/privacy.md](docs/privacy.md).
 

@@ -2,26 +2,33 @@
 # name contains any of `process` (case-insensitive) AND (its title contains any
 # of `title_any` OR matches `title_regex`) AND its title does not match
 # `title_exclude_regex`. First match wins, top to bottom.
+# `call_regex`: titles only a call window has. Opt-in auto-start needs one; apps without it
+# (their main window matches too) always ask. `lobby_regex`: join screens, which also only ask.
 
 [[pattern]]
 app = "zoom"
 label = "Zoom"
 process = ["zoom.exe", "zoom.us", "caphost.exe", "zoom"]
 title_any = ["Zoom Meeting", "Zoom Webinar", "Zoom Workplace", "Reunión de Zoom", "Réunion Zoom", "Zoom-Meeting", "Riunione Zoom", "Reunião Zoom"]
+call_regex = 'Zoom Meeting|Zoom Webinar|Reunión de Zoom|Réunion Zoom|Zoom-Meeting|Riunione Zoom|Reunião Zoom'
 
 [[pattern]]
 app = "teams"
 label = "Microsoft Teams"
 process = ["ms-teams.exe", "teams.exe", "microsoft teams", "msteams"]
-title_regex = '(?i)(\| Microsoft Teams$|^Microsoft Teams$|Meeting|Call)'
+# The bare "Microsoft Teams" title is a toast notification, not a call (issue #7).
+title_regex = '(?i)(\| Microsoft Teams$|Meeting|Call)'
+call_regex = '\| Microsoft Teams$'
+lobby_regex = '(?i)^Meeting join \|'
 # Teams tabs share the call window's "| Microsoft Teams" suffix (issue #2).
-title_exclude_regex = '(?i)^(\(\d+\) )?(Chat|Activity|Search|Calendar|Calls|Teams|Files|Apps|OneDrive|Planner|Shifts|Approvals|Assignments|Communities|People|Copilot|Settings|Help|Notifications) \|'
+title_exclude_regex = '(?i)^(\(\d+\) )?(Chat|Activity|Search|Calendar|Calls|Teams|Files|Apps|OneDrive|Planner|Shifts|Approvals|Assignments|Communities|People|Copilot|Settings|Help|Notifications|Aktivität|Suche|Kalender|Anrufe|Dateien|Conversation|Conversations|Activité|Calendrier|Appels|Équipes|Fichiers|Actividad|Calendario|Llamadas|Equipos|Archivos|Atividade|Calendário|Chamadas|Equipes|Equipas|Arquivos|Ficheiros|Attività|Chiamate|Activiteit|Agenda|Oproepen|Bestanden) \|'
 
 [[pattern]]
 app = "meet"
 label = "Google Meet"
 process = ["chrome", "msedge", "firefox", "brave", "arc", "safari", "vivaldi", "opera", "chromium"]
 title_regex = '^Meet [-–] |meet\.google\.com|Google Meet'
+call_regex = '^Meet [-–] '
 
 [[pattern]]
 app = "webex"
@@ -40,6 +47,7 @@ app = "slack"
 label = "Slack huddle"
 process = ["slack"]
 title_any = ["Huddle"]
+call_regex = 'Huddle'
 
 [[pattern]]
 app = "facetime"
@@ -60,14 +68,17 @@ app = "zoom"
 label = "Zoom (browser)"
 process = ["chrome", "msedge", "firefox", "brave", "arc", "safari", "vivaldi", "opera", "chromium"]
 title_any = ["app.zoom.us", "Zoom Meeting", "Zoom Webinar"]
+call_regex = 'Zoom Meeting|Zoom Webinar'
 
 [[pattern]]
 app = "teams"
 label = "Microsoft Teams (browser)"
 process = ["chrome", "msedge", "firefox", "brave", "arc", "safari", "vivaldi", "opera", "chromium"]
 title_any = ["teams.microsoft.com", "teams.live.com", "| Microsoft Teams"]
+call_regex = '\| Microsoft Teams'
+lobby_regex = '(?i)^Meeting join \|'
 # Teams tabs share the call window's "| Microsoft Teams" suffix (issue #2).
-title_exclude_regex = '(?i)^(\(\d+\) )?(Chat|Activity|Search|Calendar|Calls|Teams|Files|Apps|OneDrive|Planner|Shifts|Approvals|Assignments|Communities|People|Copilot|Settings|Help|Notifications) \|'
+title_exclude_regex = '(?i)^(\(\d+\) )?(Chat|Activity|Search|Calendar|Calls|Teams|Files|Apps|OneDrive|Planner|Shifts|Approvals|Assignments|Communities|People|Copilot|Settings|Help|Notifications|Aktivität|Suche|Kalender|Anrufe|Dateien|Conversation|Conversations|Activité|Calendrier|Appels|Équipes|Fichiers|Actividad|Calendario|Llamadas|Equipos|Archivos|Atividade|Calendário|Chamadas|Equipes|Equipas|Arquivos|Ficheiros|Attività|Chiamate|Activiteit|Agenda|Oproepen|Bestanden) \|'
 
 [[pattern]]
 app = "webex"

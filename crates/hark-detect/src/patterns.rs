@@ -29,6 +29,12 @@ pub struct Pattern {
     /// (e.g. Teams' Chat and Activity tabs, which share the `| Microsoft Teams` suffix).
     #[serde(default)]
     pub title_exclude_regex: Option<String>,
+    /// Titles only a window with a call in it has (see `Detected::in_call`).
+    #[serde(default)]
+    pub call_regex: Option<String>,
+    /// Titles of a join screen: the call may still not happen.
+    #[serde(default)]
+    pub lobby_regex: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -41,6 +47,9 @@ pub struct Detected {
     /// Native handle of the matched window (Windows), 0 otherwise.
     #[serde(default)]
     pub hwnd: isize,
+    /// The title belongs to a call, not just to the meeting app being open.
+    #[serde(default)]
+    pub in_call: bool,
 }
 
 #[derive(Debug, Deserialize)]
@@ -63,6 +72,8 @@ struct Compiled {
     title_any: Vec<String>,
     regex: Option<Regex>,
     exclude: Option<Regex>,
+    call: Option<Regex>,
+    lobby: Option<Regex>,
 }
 
 pub struct PatternSet {
@@ -90,11 +101,15 @@ impl PatternSet {
             };
             let regex = compile(&p.title_regex)?;
             let exclude = compile(&p.title_exclude_regex)?;
+            let call = compile(&p.call_regex)?;
+            let lobby = compile(&p.lobby_regex)?;
             items.push(Compiled {
                 process: p.process.iter().map(|s| s.to_lowercase()).collect(),
                 title_any: p.title_any.iter().map(|s| s.to_lowercase()).collect(),
                 regex,
                 exclude,
+                call,
+                lobby,
                 pattern: p,
             });
         }
@@ -131,11 +146,18 @@ impl PatternSet {
                         title: w.title.clone(),
                         confidence: 1.0,
                         hwnd: w.hwnd,
+                        in_call: c.call.as_ref().is_some_and(|r| r.is_match(&w.title))
+                            && !c.lobby.as_ref().is_some_and(|r| r.is_match(&w.title)),
                     });
                 }
             }
         }
         out
+    }
+
+    /// A window of `app` with a call in it, if one is open.
+    pub fn call_window(&self, app: &str, windows: &[WindowInfo]) -> Option<isize> {
+        self.match_all(windows).into_iter().find(|d| d.in_call && d.app == app).map(|d| d.hwnd)
     }
 }
 
@@ -249,6 +271,10 @@ title_any = ["Meet - "]
             "Search | Microsoft Teams",
             "Calendar | Microsoft Teams",
             "Calls | Microsoft Teams",
+            // A toast notification's window carries only the app name (issue #7).
+            "Microsoft Teams",
+            "Kalender | Microsoft Teams",
+            "Équipes | Microsoft Teams",
         ] {
             assert!(p.match_windows(&[w("ms-teams.exe", t)]).is_none(), "{t}");
         }
@@ -259,16 +285,56 @@ title_any = ["Meet - "]
     }
 
     #[test]
+    fn only_call_windows_count_as_in_call() {
+        let p = PatternSet::builtin();
+        let in_call = |proc_: &str, title: &str| p.match_windows(&[w(proc_, title)]).expect(title).in_call;
+        for (proc_, title) in [
+            ("zoom.exe", "Zoom Meeting"),
+            ("ms-teams.exe", "Q4 planning | Microsoft Teams"),
+            ("msedge.exe", "Q4 planning | Microsoft Teams - Microsoft Edge"),
+            ("chrome.exe", "Meet - abc-defg-hij - Google Chrome"),
+            ("slack.exe", "Huddle in #general"),
+        ] {
+            assert!(in_call(proc_, title), "{title}");
+        }
+        // Offered with the ordinary popup, but never auto-started: these are open outside calls.
+        for (proc_, title) in [
+            ("zoom.exe", "Zoom Workplace"),
+            ("ms-teams.exe", "Meeting join | Q4 planning | Microsoft Teams"),
+            ("chrome.exe", "Google Meet - Google Chrome"),
+            ("discord.exe", "#general | Discord"),
+            ("webex.exe", "Webex"),
+            ("facetime", "FaceTime"),
+        ] {
+            assert!(!in_call(proc_, title), "{title}");
+        }
+    }
+
+    #[test]
+    fn call_window_follows_the_app_not_its_other_windows() {
+        let p = PatternSet::builtin();
+        let win = |process: &str, title: &str, hwnd| WindowInfo { hwnd, ..w(process, title) };
+        let open = [
+            win("ms-teams.exe", "Chat | Someone | Microsoft Teams", 1),
+            win("zoom.exe", "Zoom Workplace", 2),
+            win("ms-teams.exe", "Q4 planning | Microsoft Teams", 3),
+        ];
+        assert_eq!(p.call_window("teams", &open), Some(3));
+        assert_eq!(p.call_window("teams", &open[..2]), None);
+        assert_eq!(p.call_window("zoom", &open), None);
+    }
+
+    #[test]
     fn match_all_returns_each_window_once() {
         let p = PatternSet::builtin();
         let all = p.match_all(&[
             w("chrome.exe", "Inbox - Gmail"),
-            w("ms-teams.exe", "Microsoft Teams"),
+            w("ms-teams.exe", "Meeting join | Q4 planning | Microsoft Teams"),
             w("ms-teams.exe", "Q4 planning | Microsoft Teams"),
             w("zoom.exe", "Zoom Meeting"),
         ]);
         let titles: Vec<_> = all.iter().map(|d| d.title.as_str()).collect();
-        assert_eq!(titles, ["Zoom Meeting", "Microsoft Teams", "Q4 planning | Microsoft Teams"]);
+        assert_eq!(titles, ["Zoom Meeting", "Meeting join | Q4 planning | Microsoft Teams", "Q4 planning | Microsoft Teams"]);
     }
 
     #[test]

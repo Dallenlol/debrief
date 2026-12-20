@@ -2,6 +2,7 @@ use super::{err, CmdResult};
 use crate::settings::Settings;
 use crate::shortcuts;
 use crate::state::AppState;
+use crate::windows;
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State};
 
@@ -13,9 +14,19 @@ pub fn get_settings(state: State<AppState>) -> Settings {
 #[tauri::command]
 pub fn set_settings(app: AppHandle, new: Settings) -> CmdResult<Settings> {
     let state = app.state::<AppState>();
-    let old_hotkey = state.settings.read().hotkey.clone();
+    let (old_hotkey, old_bar) = {
+        let s = state.settings.read();
+        (s.hotkey.clone(), s.show_record_bar)
+    };
     new.save(&state.store).map_err(err)?;
     *state.settings.write() = new.clone();
+    if new.show_record_bar != old_bar && state.recording.lock().is_some() {
+        if new.show_record_bar {
+            windows::show_recordbar(&app);
+        } else {
+            windows::hide_recordbar(&app);
+        }
+    }
     if new.hotkey != old_hotkey {
         shortcuts::register(&app, &new.hotkey).map_err(err)?;
     }

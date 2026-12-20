@@ -132,6 +132,9 @@ export interface Settings {
   never_apps: string[];
   popup_timeout_secs: number;
   close_to_tray: boolean;
+  show_record_bar: boolean;
+  auto_start: boolean;
+  auto_stop: boolean;
   llm_backend: "bundled" | "cloud" | "openai";
   cloud_provider: string;
   cloud_api_key: string | null;
@@ -281,6 +284,8 @@ export interface StartOptions {
   target?: VideoTarget;
   /** Capture system audio only from this process tree. */
   audio_pid?: number;
+  /** Window of the detected call; auto-stop watches it. */
+  call_hwnd?: number;
 }
 
 export const cmd = {
@@ -290,7 +295,8 @@ export const cmd = {
   deleteMeeting: (id: string) => invoke<void>("delete_meeting", { id }),
   search: (query: string, limit = 50) => invoke<SearchHit[]>("search", { query, limit }),
   testWebhook: (url: string) => invoke<number>("test_webhook", { url }),
-  listVideoSources: (meetingApp?: string | null) => invoke<VideoSource[]>("list_video_sources", { meetingApp: meetingApp ?? null }),
+  listVideoSources: (meetingApp?: string | null, meetingHwnd?: number) =>
+    invoke<VideoSource[]>("list_video_sources", { meetingApp: meetingApp ?? null, meetingHwnd: meetingHwnd || null }),
   listUpcoming: (hours?: number) => invoke<CalEvent[]>("list_upcoming", { hours }),
   refreshCalendar: () => invoke<string[]>("refresh_calendar"),
   retranscribe: (id: string, model?: string | null) => invoke<void>("retranscribe", { id, model: model ?? null }),
@@ -301,6 +307,9 @@ export const cmd = {
 
   startRecording: (opts?: StartOptions) => invoke<Meeting>("start_recording", { opts }),
   stopRecording: () => invoke<Meeting>("stop_recording"),
+  /** Countdown results; null when the backend finds the countdown no longer applies. */
+  autoStartRecording: (opts: StartOptions) => invoke<Meeting | null>("auto_start_recording", { opts }),
+  autoStopRecording: (meetingId: string) => invoke<Meeting | null>("auto_stop_recording", { meetingId }),
   pauseRecording: () => invoke<void>("pause_recording"),
   resumeRecording: () => invoke<void>("resume_recording"),
   markHighlight: () => invoke<number>("mark_highlight"),
@@ -390,7 +399,8 @@ export interface LiveSnapshot {
 }
 
 export interface Events {
-  detection: { app: string; label: string; title: string; confidence: number; event: string | null };
+  detection: { app: string; label: string; title: string; confidence: number; event: string | null; hwnd: number; auto_start: boolean };
+  call_ended: { meeting_id: string; title: string };
   levels: { mic_db: number; sys_db: number };
   caption: Caption;
   live_notes: { meeting_id: string; notes: string; updated_ms: number };
